@@ -95,6 +95,49 @@ export async function collectContactsBackup(
 		console.warn("Could not inspect conversations for backup:", error);
 	}
 
+	// 2b. Check blocked/saved conversations
+	try {
+		const rawBlocked =
+			typeof window !== "undefined"
+				? localStorage.getItem("open_blocked_conversations_v1")
+				: null;
+		if (rawBlocked) {
+			const parsed = JSON.parse(rawBlocked);
+			if (Array.isArray(parsed)) {
+				for (const item of parsed) {
+					if (Array.isArray(item) && item.length === 2) {
+						const entry = item[1] as {
+							data?: {
+								favorite?: boolean;
+								pinned?: boolean;
+								name?: string;
+								participants?: { profileId: number }[];
+							};
+						};
+						const isFav = Boolean(entry.data?.favorite);
+						const isPin = Boolean(entry.data?.pinned);
+						if (!isFav && !isPin) continue;
+						const peer = entry.data?.participants?.find(
+							(p: { profileId: number }) =>
+								p.profileId !== ourProfileId,
+						);
+						const peerId = peer?.profileId;
+						if (peerId && !contactsMap.has(peerId)) {
+							contactsMap.set(peerId, {
+								profileId: peerId,
+								name: entry.data?.name || undefined,
+								isFavorite: isFav,
+								isPinned: isPin,
+							});
+						}
+					}
+				}
+			}
+		}
+	} catch {
+		// Ignore
+	}
+
 	// 3. Scan grid favorites if available
 	try {
 		const grid = await getGrid({ favorites: true, nearbyGeoHash: "" });

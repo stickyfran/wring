@@ -50,6 +50,14 @@
 			<Empty.Description>
 				Long press or select a conversation to pin it here.
 			</Empty.Description>
+			<div class="mt-3 flex justify-center">
+				<a
+					href="/settings/account/contacts"
+					class="inline-flex items-center gap-1.5 rounded-lg border border-border bg-secondary px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary/80"
+				>
+					Import / Export Favorites & Pins
+				</a>
+			</div>
 		{:else}
 			<Empty.Title>No Conversations Yet</Empty.Title>
 			<Empty.Description>

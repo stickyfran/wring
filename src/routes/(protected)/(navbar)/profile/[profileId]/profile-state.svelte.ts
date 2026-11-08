@@ -13,6 +13,7 @@ import {
 import {
 	BlockedProfileError,
 	getProfile,
+	getProfileSync,
 	HiddenProfileError,
 	isProfileCached,
 	isUnviewableProfileError,
@@ -58,6 +59,7 @@ export async function applyViewabilityChange(
 
 export class ProfileState {
 	profile: Profile | null = $state(null);
+	cachedProfile: Profile | null = $state(null);
 	note: FavoriteNote | null = $state(null);
 	loading = $state(true);
 	refreshing = $state(false);
@@ -259,6 +261,7 @@ export class ProfileState {
 			this.profile = null;
 			this.note = null;
 		}
+		this.cachedProfile = getProfileSync(this.profileId);
 		const generation = this.#generation.next();
 		const errorBeforeLoad = this.error;
 		try {
@@ -267,6 +270,7 @@ export class ProfileState {
 				: await getProfile(this.profileId);
 			if (this.#superseded(generation)) return;
 			this.profile = profile;
+			this.cachedProfile = profile;
 			if (this.error === errorBeforeLoad) this.error = null;
 			if (profile.isFavorite) void this.#loadNote();
 		} catch (error) {
@@ -283,6 +287,7 @@ export class ProfileState {
 			this.error =
 				error instanceof Error ? error : new Error(String(error));
 			this.profile = null;
+			this.cachedProfile ??= getProfileSync(this.profileId);
 		} finally {
 			if (!this.#superseded(generation)) {
 				this.loading = false;

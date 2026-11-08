@@ -22,7 +22,19 @@ export function lastViewedMarker(prefix: string) {
 
 		clearStored(): void {
 			if (typeof localStorage === "undefined") return;
-			for (const key of Object.keys(localStorage)) {
+			const keys: string[] = [];
+			try {
+				for (let i = 0; i < localStorage.length; i++) {
+					const k = localStorage.key(i);
+					if (k) keys.push(k);
+				}
+			} catch {}
+			try {
+				for (const key of Object.keys(localStorage)) {
+					if (!keys.includes(key)) keys.push(key);
+				}
+			} catch {}
+			for (const key of keys) {
 				if (key.startsWith(prefix)) localStorage.removeItem(key);
 			}
 		},

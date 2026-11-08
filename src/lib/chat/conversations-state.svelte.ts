@@ -133,6 +133,42 @@ function saveConversationsCache(map: Map<string, CachedConversation>) {
 	}
 }
 
+const BLOCKED_CONVERSATIONS_KEY = "open_blocked_conversations_v1";
+
+function loadBlockedConversations(): Map<string, Conversation> {
+	const map = new Map<string, Conversation>();
+	if (typeof window === "undefined" || !window.localStorage) return map;
+	try {
+		const raw = localStorage.getItem(BLOCKED_CONVERSATIONS_KEY);
+		if (raw) {
+			const parsed = JSON.parse(raw);
+			if (Array.isArray(parsed)) {
+				for (const item of parsed) {
+					if (Array.isArray(item) && item.length === 2) {
+						map.set(item[0] as string, item[1] as Conversation);
+					}
+				}
+			}
+		}
+	} catch (e) {
+		console.warn("Failed to load blocked conversations cache:", e);
+	}
+	return map;
+}
+
+function saveBlockedConversations(map: Map<string, Conversation>) {
+	if (typeof window === "undefined" || !window.localStorage) return;
+	try {
+		const entries = Array.from(map.entries());
+		localStorage.setItem(
+			BLOCKED_CONVERSATIONS_KEY,
+			JSON.stringify(entries),
+		);
+	} catch (e) {
+		console.warn("Failed to save blocked conversations cache:", e);
+	}
+}
+
 class ConversationsState {
 	entries = $state<Conversation[]>([]);
 	nextPage = $state<number | null>(null);
@@ -156,6 +192,7 @@ class ConversationsState {
 	#wsPromises: Promise<() => void>[] = [];
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read only by getCachedConversation(), never from a template or $derived
 	#messageCache = loadConversationsCache();
+	#blockedConversations = loadBlockedConversations();
 	#unsubscribeReconcile = reconciler.subscribe(() =>
 		this.refresh({ automatic: true }),
 	);
@@ -207,6 +244,12 @@ class ConversationsState {
 			loadPage: (page) => this.#fetches.track(this.#load(page)),
 			cursor: () => this.nextPage,
 		});
+		for (const blocked of this.#blockedConversations.values()) {
+			if (!this.#find(blocked.data.conversationId)) {
+				this.entries.push(blocked);
+			}
+		}
+		this.#sortEntries();
 		void this.#hardLoad();
 
 		this.#wsPromises.push(
@@ -224,10 +267,7 @@ class ConversationsState {
 				(event) => {
 					if (this.#destroyed) return;
 					for (const id of event.payload.conversationIds) {
-						const entry = this.#find(id);
-						if (entry) {
-							entry.data.isBlocked = true;
-						}
+						this.markBlocked(id);
 						this.drafts.forget(id);
 						this.#markServerDeleted(id);
 					}
@@ -339,6 +379,7 @@ class ConversationsState {
 
 			const activeId = this.#activeClaim?.conversationId;
 			for (const id of [...this.#messageCache.keys()]) {
+				if (this.#blockedConversations.has(id)) continue;
 				if (id !== activeId) this.#messageCache.delete(id);
 			}
 			this.#reads.reportFresh(fetched.values());
@@ -366,7 +407,11 @@ class ConversationsState {
 			for (const entry of [...this.entries]) {
 				const id = entry.data.conversationId;
 				if (fetched.has(id)) {
-					if (entry.data.isBlocked) entry.data.isBlocked = false;
+					if (entry.data.isBlocked) {
+						entry.data.isBlocked = false;
+						this.#blockedConversations.delete(id);
+						saveBlockedConversations(this.#blockedConversations);
+					}
 					continue;
 				}
 				if (
@@ -394,6 +439,12 @@ class ConversationsState {
 						startedWith: lastActivitiesAtFetchStart,
 						dropsOnlyReadChats: this.filters.dropsOnlyReadChats,
 					});
+				}
+			}
+
+			for (const [id, blocked] of this.#blockedConversations.entries()) {
+				if (!this.#find(id)) {
+					this.entries.push(blocked);
 				}
 			}
 
@@ -616,9 +667,61 @@ class ConversationsState {
 	}
 
 	get(conversationId: string): Conversation | undefined {
-		return this.entries.find(
-			(entry) => entry.data.conversationId === conversationId,
+		return (
+			this.entries.find(
+				(entry) => entry.data.conversationId === conversationId,
+			) ?? this.#blockedConversations.get(conversationId)
 		);
+	}
+
+	markBlocked(id: string, entry?: Conversation): void {
+		let target = entry ?? this.#find(id);
+		if (!target) {
+			const cached = this.#messageCache.get(id);
+			if (cached) {
+				target = {
+					data: {
+						conversationId: id,
+						name: cached.profile?.name ?? "User",
+						unreadCount: 0,
+						lastActivityTimestamp:
+							cached.messages[0]?.timestamp ?? Date.now(),
+						participants: cached.profile
+							? [
+									{
+										profileId: cached.profile.profileId,
+										primaryMediaHash:
+											cached.profile.mediaHash ??
+											undefined,
+										distanceMetres:
+											cached.profile.distance ??
+											undefined,
+										onlineUntil:
+											cached.profile.onlineUntil ??
+											undefined,
+									},
+								]
+							: [],
+						muted: false,
+						pinned: false,
+						isBlocked: true,
+						favorite: false,
+						preview: cached.messages[0]
+							? previewFromMessage(cached.messages[0])
+							: null,
+					},
+				} as unknown as Conversation;
+			}
+		}
+		if (target) {
+			target.data.isBlocked = true;
+			this.#blockedConversations.set(id, target);
+			saveBlockedConversations(this.#blockedConversations);
+			if (!this.#find(id)) {
+				this.entries.push(target);
+				this.#sortEntries();
+			}
+		}
 	}
 
 	async markRead(conversationId: string): Promise<void> {

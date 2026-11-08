@@ -218,6 +218,8 @@ export class ConversationState {
 
 	async #reconcileMessages(): Promise<void> {
 		if (this.#destroyed) return;
+		const conv = this.#conversations.get?.(this.conversationId);
+		if (conv?.data.isBlocked) return;
 		if (this.loading || this.refreshing) {
 			this.#refreshRequestedSinceFetchStart = true;
 			return;
@@ -300,6 +302,9 @@ export class ConversationState {
 		const cached = this.#conversations.getCachedConversation(
 			this.conversationId,
 		);
+		const conv = this.#conversations.get?.(this.conversationId);
+		const isBlocked = conv?.data.isBlocked ?? false;
+
 		if (cached) {
 			this.messages = cached.messages.map(asSent);
 			this.profile = cached.profile;
@@ -307,6 +312,9 @@ export class ConversationState {
 			this.lastReadTimestamp = cached.lastReadTimestamp;
 			this.loading = false;
 			void this.#conversations.markRead(this.conversationId);
+			if (isBlocked) {
+				return;
+			}
 			void this.#reconcileMessages();
 			return;
 		}
@@ -327,40 +335,51 @@ export class ConversationState {
 			this.#syncCache();
 		} catch (err) {
 			if (this.#destroyed) return;
-			this.error = err instanceof Error ? err : new Error(String(err));
-			const conv = this.#conversations.get?.(this.conversationId);
-			if (conv) {
-				const participant = conv.data.participants[0];
+			this.#conversations.markBlocked?.(this.conversationId);
+			const cachedAfterFail = this.#conversations.getCachedConversation(
+				this.conversationId,
+			);
+			if (cachedAfterFail) {
+				this.messages = cachedAfterFail.messages.map(asSent);
+				this.profile = cachedAfterFail.profile;
+				this.pageKey = cachedAfterFail.pageKey;
+			}
+			const existingConv = this.#conversations.get?.(this.conversationId);
+			if (existingConv) {
+				const participant = existingConv.data.participants[0];
 				if (participant) {
 					if (!this.profile) {
 						this.profile = {
 							profileId: participant.profileId,
-							name: conv.data.name,
+							name: existingConv.data.name,
 							mediaHash: participant.primaryMediaHash ?? null,
 							distance: participant.distanceMetres ?? null,
 							onlineUntil: participant.onlineUntil ?? null,
 							showDistance: participant.distanceMetres !== null && participant.distanceMetres !== undefined,
 						};
 					}
-					if (this.messages.length === 0 && conv.data.preview?.text) {
+					if (this.messages.length === 0 && existingConv.data.preview?.text) {
 						this.messages = [
 							{
 								messageId: `preview-${this.conversationId}`,
 								conversationId: this.conversationId,
 								senderId: participant.profileId,
-								timestamp: conv.data.lastActivityTimestamp,
+								timestamp: existingConv.data.lastActivityTimestamp,
 								unsent: false,
 								reactions: [],
 								dynamic: false,
 								chat1Type: null,
 								replyPreview: null,
 								type: "Text",
-								body: { text: conv.data.preview.text },
+								body: { text: existingConv.data.preview.text },
 								status: "sent",
 							} as OptimisticMessage,
 						];
 					}
 				}
+			}
+			if (this.messages.length === 0 && !this.profile) {
+				this.error = err instanceof Error ? err : new Error(String(err));
 			}
 		} finally {
 			this.loading = false;

@@ -195,11 +195,17 @@ pub async fn request_notification_permission(
 	call(app, "requestNotificationPermission", ()).await
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AnnouncementPayload {
+	announcement: Announcement,
+}
+
 pub async fn notify(
-	_app: &AppHandle,
-	_announcement: Announcement,
+	app: &AppHandle,
+	announcement: Announcement,
 ) -> Result<(), PushError> {
-	Err(PushError::UnsupportedPlatform)
+	run(app, "notify", AnnouncementPayload { announcement }).await
 }
 
 pub async fn take_deeplink(

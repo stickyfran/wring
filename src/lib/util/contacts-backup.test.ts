@@ -14,27 +14,27 @@ const saveTextFileMock = vi.fn();
 const getOrCreateConversationsStateMock = vi.fn();
 const getGridMock = vi.fn();
 
-vi.mock("$lib/api/users/favorites", () => ({
+vi.mock("#lib/api/users/favorites.ts", () => ({
 	addFavoriteUser: (...args: unknown[]) => addFavoriteUserMock(...args),
 	getFavoriteNotes: (...args: unknown[]) => getFavoriteNotesMock(...args),
 	putFavoriteNote: (...args: unknown[]) => putFavoriteNoteMock(...args),
 }));
 
-vi.mock("$lib/api/messaging/conversations", () => ({
+vi.mock("#lib/api/messaging/conversations.ts", () => ({
 	setConversationPinned: (...args: unknown[]) =>
 		setConversationPinnedMock(...args),
 }));
 
-vi.mock("$lib/chat/conversations-context.svelte", () => ({
+vi.mock("#lib/chat/conversations-context.svelte.ts", () => ({
 	getOrCreateConversationsState: (...args: unknown[]) =>
 		getOrCreateConversationsStateMock(...args),
 }));
 
-vi.mock("$lib/grid/grid", () => ({
+vi.mock("#lib/grid/grid.ts", () => ({
 	getGrid: (...args: unknown[]) => getGridMock(...args),
 }));
 
-vi.mock("$lib/util/download", () => ({
+vi.mock("#lib/util/download.ts", () => ({
 	saveTextFile: (...args: unknown[]) => saveTextFileMock(...args),
 }));
 

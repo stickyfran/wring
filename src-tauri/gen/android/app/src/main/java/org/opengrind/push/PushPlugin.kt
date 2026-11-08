@@ -55,6 +55,20 @@ internal class NtfySettingsArgs {
 	var topic: String = ""
 }
 
+@InvokeArg
+internal class AnnouncementData {
+	var title: String = ""
+	var body: String = ""
+	var deeplink: String = ""
+	var tag: String = ""
+	var category: String = "messages"
+}
+
+@InvokeArg
+internal class AnnouncementArgs {
+	lateinit var announcement: AnnouncementData
+}
+
 @TauriPlugin(
 	permissions = [
 		Permission(
@@ -225,6 +239,30 @@ class PushPlugin(private val activity: Activity) : Plugin(activity) {
 				invoke.reject(result.exceptionOrNull()?.message ?: "Failed to send ntfy notification")
 			}
 		}, "opengrind-ntfy-test").start()
+	}
+
+	@Command
+	fun notify(invoke: Invoke) {
+		val args = invoke.parseArgs(AnnouncementArgs::class.java)
+		val ann = args.announcement
+		val kind = if (ann.category == "taps") PushKind.Tap else PushKind.Message
+
+		if (PushSettings.ntfyEnabled(activity)) {
+			val server = PushSettings.ntfyServer(activity)
+			val topic = PushSettings.ntfyTopic(activity)
+			val tag = if (kind == PushKind.Message) "speech_balloon" else "sparkles"
+			NtfySender.sendPayload(server, topic, ann.title, ann.body, tag, ann.deeplink)
+		}
+
+		PushNotifier.showLocalNotification(
+			activity,
+			ann.title,
+			ann.body,
+			ann.tag,
+			ann.deeplink,
+			kind,
+		)
+		invoke.resolve()
 	}
 
 	private fun offerDeeplink(intent: Intent?) {

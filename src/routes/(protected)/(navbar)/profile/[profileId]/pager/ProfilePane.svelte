@@ -41,18 +41,21 @@
 
 	let scroller = $state<HTMLElement | null>(null);
 
-	const profile = $derived(profileState.profile);
 	const error = $derived(profileState.error);
+	const isBlockedByPeer = $derived(
+		error instanceof BlockedProfileError && !error.blockedByUs,
+	);
+	const profile = $derived(
+		profileState.profile ??
+			(isBlockedByPeer ? profileState.cachedProfile : null),
+	);
 	const ourProfile = $derived(profileState.isOurProfile);
 	const scrollerHooks = $derived(
 		active ? { "data-slot": "profile-scroller" } : { tabindex: -1 },
 	);
-	const showsErrorScreen = $derived(
-		error !== null && (row === null || isUnviewableProfileError(error)),
-	);
 	const medias = $derived(
 		profile?.medias ??
-			(heroHash === null
+			(heroHash === null || isUnviewableProfileError(error)
 				? []
 				: [
 						{
@@ -61,6 +64,11 @@
 							createdAt: null,
 						},
 					]),
+	);
+	const showsErrorScreen = $derived(
+		error !== null &&
+			(row === null || isUnviewableProfileError(error)) &&
+			(!isBlockedByPeer || (profile === null && medias.length === 0)),
 	);
 </script>
 
@@ -117,6 +125,13 @@
 				data-refresh-content
 				class="relative mx-auto min-h-overscrollable w-full max-w-200"
 			>
+				{#if error && isUnviewableProfileError(error)}
+					<div
+						class="border-b border-destructive/20 bg-destructive/10 px-4 py-2 text-center text-xs font-semibold text-destructive"
+					>
+						This user blocked you or profile is unavailable. Showing saved details.
+					</div>
+				{/if}
 				{#if profile || medias.length > 0}
 					<ImageCarousel
 						{medias}

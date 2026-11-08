@@ -50,18 +50,21 @@
 					</span>
 				{/if}
 			</Card.Title>
-			{#if isBlocked}
+			{#if profile.distance !== null && profile.distance !== undefined}
+				<Card.Description class="truncate flex items-center gap-1.5">
+					<DistanceFormatted distance={profile.distance} />
+					{#if isBlocked}
+						<span class="text-destructive font-medium">• Blocked</span>
+					{/if}
+				</Card.Description>
+			{:else if isBlocked}
 				<Card.Description class="truncate font-medium text-destructive">
 					This user blocked you or chat is unavailable
 				</Card.Description>
-			{:else if profile.distance === null}
+			{:else}
 				<Card.Description class="truncate"
 					>Distance unknown</Card.Description
 				>
-			{:else}
-				<Card.Description class="truncate">
-					<DistanceFormatted distance={profile.distance} />
-				</Card.Description>
 			{/if}
 		</div>
 	</Card.Header>

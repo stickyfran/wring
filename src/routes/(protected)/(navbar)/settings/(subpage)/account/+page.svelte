@@ -63,7 +63,7 @@
 })}
 {@render linkItem({ title: "Hidden users", href: "/settings/account/hidden" })}
 {@render linkItem({
-	title: "Backup & Restore Contacts",
+	title: "Export & Import Favorites and Pins",
 	href: "/settings/account/contacts",
 })}
 {@render item({ title: "Delete account" })}

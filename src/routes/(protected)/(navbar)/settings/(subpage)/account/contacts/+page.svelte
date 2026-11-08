@@ -138,25 +138,25 @@
 </script>
 
 <svelte:head>
-	<title>Backup & Restore Contacts</title>
+	<title>Favorites & Pins Backup</title>
 </svelte:head>
 
 <div class="flex flex-col gap-6 p-4">
 	<!-- Description card -->
 	<div class="flex flex-col gap-2 rounded-xl border bg-card p-4 text-sm text-muted-foreground">
 		<h2 class="text-base font-semibold text-foreground">
-			Contacts Backup & Migration
+			Export & Import Favorites and Pinned Chats
 		</h2>
 		<p>
-			Export your favorite contacts, notes, and pinned chats into a portable backup.
-			If you create or switch to another account, you can import this backup to restore them all with one click.
+			Export your favorite profiles, notes, and pinned chats into a portable file.
+			When moving to another account or restoring your setup, you can import this file to restore them with one click.
 		</p>
 	</div>
 
 	<!-- Export Section -->
 	<div class="flex flex-col gap-3">
 		<h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-			Export Contacts
+			Export Favorites & Pins
 		</h3>
 
 		<Item.Root variant="outline">
