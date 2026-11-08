@@ -1,12 +1,12 @@
-import { setConversationPinned } from "$lib/api/messaging/conversations";
+import { setConversationPinned } from "#lib/api/messaging/conversations.ts";
 import {
 	addFavoriteUser,
 	getFavoriteNotes,
 	putFavoriteNote,
-} from "$lib/api/users/favorites";
-import { getOrCreateConversationsState } from "$lib/chat/conversations-context.svelte";
-import { getGrid } from "$lib/grid/grid";
-import { saveTextFile } from "$lib/util/download";
+} from "#lib/api/users/favorites.ts";
+import { getOrCreateConversationsState } from "#lib/chat/conversations-context.svelte.ts";
+import { getGrid } from "#lib/grid/grid.ts";
+import { saveTextFile } from "#lib/util/download.ts";
 
 export interface BackupContact {
 	profileId: number;
@@ -62,7 +62,7 @@ export async function collectContactsBackup(
 			if (!isFav && !isPin) continue;
 
 			const peer = entry.data.participants.find(
-				(p) => p.profileId !== ourProfileId,
+				(p: { profileId: number }) => p.profileId !== ourProfileId,
 			);
 			const peerId =
 				peer?.profileId ??
@@ -70,7 +70,7 @@ export async function collectContactsBackup(
 					entry.data.conversationId
 						.split(":")
 						.map(Number)
-						.find((id) => id !== ourProfileId),
+						.find((id: number) => id !== ourProfileId),
 				);
 
 			if (peerId && !isNaN(peerId)) {

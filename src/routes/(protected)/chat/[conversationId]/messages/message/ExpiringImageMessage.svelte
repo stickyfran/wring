@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	import { SvelteMap } from "svelte/reactivity";
 
-	import type { MediaDimensions } from "$lib/util/media-dimensions";
+	import type { MediaDimensions } from "#lib/util/media-dimensions.ts";
 
 	export type LoadedImage = { url: string; size: MediaDimensions | null };
 
@@ -51,21 +51,20 @@
 </script>
 
 <script lang="ts">
-	import "photoswipe/style.css";
 	import ImagesIcon from "phosphor-svelte/lib/ImagesIcon";
 
-	import { showErrorToast } from "$lib/api/error-toast";
-	import { getSingleMessage } from "$lib/api/messaging/messages";
+	import { showErrorToast } from "#lib/api/error-toast.ts";
+	import { getSingleMessage } from "#lib/api/messaging/messages.ts";
 	import {
 		type ExpiringImageMessage,
 		expiringImageMessageSchema,
-	} from "$lib/model/messaging/messages";
-	import { proxyMediaUrl } from "$lib/util/media";
-	import { measureImage } from "$lib/util/media-dimensions";
+	} from "#lib/model/messaging/messages.ts";
+	import { measureImage } from "#lib/util/media-dimensions.ts";
+	import { proxyMediaUrl } from "#lib/util/media.ts";
 	import {
 		applyPhotoSwipeDownloadButton,
 		openLightbox,
-	} from "$lib/util/photoswipe";
+	} from "#lib/util/photoswipe/index.ts";
 	import LockedMedia from "./LockedMedia.svelte";
 	import { MessageMediaState } from "./message-media.svelte";
 

@@ -1,7 +1,7 @@
 import { platform } from "@tauri-apps/plugin-os";
 import { toast } from "svelte-sonner";
 
-import { callMethod } from "$lib/api/methods";
+import { callMethod } from "#lib/api/methods.ts";
 
 export async function noticeStorageBackend(): Promise<void> {
 	const backend = await callMethod("storage_backend").catch(() => null);
@@ -12,7 +12,7 @@ export async function noticeStorageBackend(): Promise<void> {
 		);
 	} else if (backend === "file" && platform() === "linux") {
 		toast.warning(
-			"No secret service found. Your sign-in is kept in a plain file only your user can read.",
+			"Couldn't use your system keyring. Your sign-in is kept in a plain file only your user can read.",
 			{ id: "storage-backend" },
 		);
 	}

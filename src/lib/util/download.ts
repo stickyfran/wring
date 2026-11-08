@@ -1,6 +1,6 @@
 import { toast } from "svelte-sonner";
 
-import { extractOriginalMediaUrl } from "$lib/util/media";
+import { extractOriginalMediaUrl } from "#lib/util/media.ts";
 
 export async function downloadMediaUrl(
 	rawUrl: string,

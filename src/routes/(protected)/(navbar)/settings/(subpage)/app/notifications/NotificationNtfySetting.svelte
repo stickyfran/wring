@@ -2,14 +2,14 @@
 	import { onMount } from "svelte";
 	import { toast } from "svelte-sonner";
 
-	import { preferencesLoaded } from "$lib/app-data/preferences.svelte";
-	import { Button } from "$lib/components/ui/button";
-	import { Input } from "$lib/components/ui/input";
-	import * as Item from "$lib/components/ui/item";
-	import { Spinner } from "$lib/components/ui/spinner";
-	import SwitchField from "$lib/components/ui/switch-field/SwitchField.svelte";
-	import { getNtfySettings, sendTestNtfy, setNtfySettings } from "$lib/push";
-	import type { NtfySettings } from "$lib/push/types";
+	import { preferencesLoaded } from "#lib/app-data/preferences.svelte.ts";
+	import { Button } from "#lib/components/ui/button/index.ts";
+	import { Input } from "#lib/components/ui/input/index.ts";
+	import * as Item from "#lib/components/ui/item/index.ts";
+	import { Spinner } from "#lib/components/ui/spinner/index.ts";
+	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
+	import { getNtfySettings, sendTestNtfy, setNtfySettings } from "#lib/push/index.ts";
+	import type { NtfySettings } from "#lib/push/types.ts";
 
 	let settings = $state<NtfySettings>({
 		enabled: false,
@@ -19,7 +19,7 @@
 	let testing = $state(false);
 
 	onMount(() => {
-		void getNtfySettings().then((s) => {
+		void getNtfySettings().then((s: NtfySettings) => {
 			settings = s;
 		});
 	});
@@ -86,7 +86,7 @@
 					type="url"
 					placeholder="https://ntfy.sh"
 					value={settings.server}
-					onchange={(e) => {
+					onchange={(e: Event) => {
 						const target = e.currentTarget;
 						if (target instanceof HTMLInputElement) {
 							void updateSettings({
@@ -109,7 +109,7 @@
 					type="text"
 					placeholder="e.g. my_secret_topic_12345"
 					value={settings.topic}
-					onchange={(e) => {
+					onchange={(e: Event) => {
 						const target = e.currentTarget;
 						if (target instanceof HTMLInputElement) {
 							void updateSettings({ topic: target.value.trim() });

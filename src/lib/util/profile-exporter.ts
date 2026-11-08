@@ -1,6 +1,6 @@
 import { toast } from "svelte-sonner";
 
-import { getProfile } from "$lib/api/users/profiles";
+import { getProfile } from "#lib/api/users/profiles.ts";
 import {
 	bodyTypes,
 	ethnicities,
@@ -13,9 +13,9 @@ import {
 	tribes,
 	vaccines as vaccineLabels,
 	type Profile,
-} from "$lib/model/users/profiles";
-import { downloadMediaUrl, saveTextFile } from "$lib/util/download";
-import { profileMediaUrl } from "$lib/util/media";
+} from "#lib/model/users/profiles.ts";
+import { downloadMediaUrl, saveTextFile } from "#lib/util/download.ts";
+import { profileMediaUrl } from "#lib/util/media.ts";
 
 export async function exportProfileData({
 	profileId,

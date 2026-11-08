@@ -1,9 +1,9 @@
 <script lang="ts" module>
 	import { SvelteMap } from "svelte/reactivity";
 
-	import type { MediaDimensions } from "$lib/util/media-dimensions";
+	import type { MediaDimensions } from "#lib/util/media-dimensions.ts";
 
-	import { registerAccountCache } from "$lib/api/account-caches";
+	import { registerAccountCache } from "#lib/api/account-caches.ts";
 
 	export type LoadedVideo = {
 		src: string;
@@ -64,20 +64,19 @@
 </script>
 
 <script lang="ts">
-	import "photoswipe/style.css";
 	import DownloadSimpleIcon from "phosphor-svelte/lib/DownloadSimpleIcon";
 	import VideoCameraIcon from "phosphor-svelte/lib/VideoCameraIcon";
 	import { untrack } from "svelte";
 
-	import { showErrorToast } from "$lib/api/error-toast";
-	import { getSingleMessage } from "$lib/api/messaging/messages";
-	import { downloadMediaUrl } from "$lib/util/download";
-	import { proxyMediaUrl } from "$lib/util/media";
+	import { showErrorToast } from "#lib/api/error-toast.ts";
+	import { getSingleMessage } from "#lib/api/messaging/messages.ts";
+	import { downloadMediaUrl } from "#lib/util/download.ts";
+	import { proxyMediaUrl } from "#lib/util/media.ts";
 	import {
 		applyPhotoSwipeDownloadButton,
 		openLightbox,
-	} from "$lib/util/photoswipe";
-	import type { VideoMessage } from "$lib/model/messaging/messages";
+	} from "#lib/util/photoswipe/index.ts";
+	import type { VideoMessage } from "#lib/model/messaging/messages.ts";
 	import { MessageMediaState } from "./message-media.svelte";
 
 	type VideoBody = VideoMessage["body"];

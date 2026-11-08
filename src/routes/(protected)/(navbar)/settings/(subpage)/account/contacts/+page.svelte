@@ -9,14 +9,14 @@
 	import { toast } from "svelte-sonner";
 
 	import { page } from "$app/state";
-	import { Button } from "$lib/components/ui/button";
-	import * as Item from "$lib/components/ui/item";
+	import { Button } from "#lib/components/ui/button/index.ts";
+	import * as Item from "#lib/components/ui/item/index.ts";
 	import {
 		type BackupContact,
 		collectContactsBackup,
 		exportContactsToFile,
 		importContactsFromBackup,
-	} from "$lib/util/contacts-backup";
+	} from "#lib/util/contacts-backup.ts";
 
 	const ourProfileId = $derived(
 		(page.data.ourProfileId as number | undefined) ?? 0,
@@ -97,7 +97,7 @@
 			const res = await importContactsFromBackup(
 				content,
 				ourProfileId,
-				(current, total) => {
+				(current: number, total: number) => {
 					importProgress = `Restoring contact ${current} of ${total}...`;
 				},
 			);

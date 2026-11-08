@@ -2,39 +2,39 @@
 
 import { page } from "$app/state";
 
-import { showErrorToast } from "$lib/api/error-toast";
+import { showErrorToast } from "#lib/api/error-toast.ts";
 import {
 	deleteConversationForMe,
 	getConversations,
 	setConversationMuted,
 	setConversationPinned,
-} from "$lib/api/messaging/conversations";
-import { onProfileEdit } from "$lib/api/users/profiles";
-import { RememberedConversationFlags } from "$lib/chat/conversation-flags";
-import { sortConversations } from "$lib/chat/conversation-order";
-import { ConversationReadRequests } from "$lib/chat/conversation-read-requests";
-import { InboxViewedMarker } from "$lib/chat/inbox-last-viewed.svelte";
-import { onInboxResync } from "$lib/chat/inbox-resync";
+} from "#lib/api/messaging/conversations.ts";
+import { onProfileEdit } from "#lib/api/users/profiles.ts";
+import { RememberedConversationFlags } from "#lib/chat/conversation-flags.ts";
+import { sortConversations } from "#lib/chat/conversation-order.ts";
+import { ConversationReadRequests } from "#lib/chat/conversation-read-requests.ts";
+import { InboxViewedMarker } from "#lib/chat/inbox-last-viewed.svelte.ts";
+import { onInboxResync } from "#lib/chat/inbox-resync.ts";
 import {
 	type ConversationFlagField,
 	mergeConversation,
-} from "$lib/chat/merge-conversation";
-import { applyOptimisticBatch } from "$lib/chat/optimistic-batch";
+} from "#lib/chat/merge-conversation.ts";
+import { applyOptimisticBatch } from "#lib/chat/optimistic-batch.ts";
 import {
 	previewFromMessage,
 	previewLabel,
-} from "$lib/model/messaging/message-preview";
-import { below } from "$lib/util/breakpoints.svelte";
-import { reconciler } from "$lib/util/reconcile";
-import { SentinelPaging } from "$lib/util/sentinel-paging.svelte";
+} from "#lib/model/messaging/message-preview.ts";
+import { below } from "#lib/util/breakpoints.svelte.ts";
+import { reconciler } from "#lib/util/reconcile.ts";
+import { SentinelPaging } from "#lib/util/sentinel-paging.svelte.ts";
 import {
 	chatV1ConversationDeleteEventSchema,
 	chatV1MessageSentEventSchema,
 	ws,
-} from "$lib/ws.svelte";
-import type { ConversationFilterValues } from "$lib/model/messaging/conversation-filters";
-import type { Conversation } from "$lib/model/messaging/conversations";
-import type { ApiResponseMessage } from "$lib/model/messaging/messages";
+} from "#lib/ws.svelte.ts";
+import type { ConversationFilterValues } from "#lib/model/messaging/conversation-filters.ts";
+import type { Conversation } from "#lib/model/messaging/conversations.ts";
+import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 import type { CachedConversation } from "./cached-conversation";
 import {
 	applyFavoriteEdit,
@@ -156,7 +156,9 @@ class ConversationsState {
 	#wsPromises: Promise<() => void>[] = [];
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- read only by getCachedConversation(), never from a template or $derived
 	#messageCache = loadConversationsCache();
-	#unsubscribeReconcile: () => void;
+	#unsubscribeReconcile = reconciler.subscribe(() =>
+		this.refresh({ automatic: true }),
+	);
 	#unsubscribeInboxResync = onInboxResync(() => void this.#syncLatest({}));
 	#destroyed = false;
 	#pendingFlags = new PendingFlags<ConversationFlagField>();
@@ -206,10 +208,6 @@ class ConversationsState {
 			cursor: () => this.nextPage,
 		});
 		void this.#hardLoad();
-
-		this.#unsubscribeReconcile = reconciler.subscribe(() =>
-			this.#fetches.track(this.#reconcile()),
-		);
 
 		this.#wsPromises.push(
 			ws.on(
@@ -310,7 +308,7 @@ class ConversationsState {
 		});
 	}
 
-	async #reconcile(): Promise<void> {
+	async #reconcile({ automatic }: { automatic: boolean }): Promise<void> {
 		if (this.#destroyed) return;
 		if (this.refreshing) {
 			this.#refreshRequestedSinceFetchStart = true;
@@ -406,6 +404,7 @@ class ConversationsState {
 		} catch (error) {
 			if (this.#destroyed) return;
 			console.error(error);
+			if (automatic) return;
 			showErrorToast({
 				label: "Failed to refresh conversations",
 				error,
@@ -421,7 +420,7 @@ class ConversationsState {
 	#runRequestedRefresh(): void {
 		if (!this.#refreshRequestedSinceFetchStart) return;
 		this.#refreshRequestedSinceFetchStart = false;
-		void this.refresh();
+		void this.refresh({ automatic: true });
 	}
 
 	#syncLatest(args: { errorLabel?: string }): Promise<boolean> {
@@ -503,8 +502,8 @@ class ConversationsState {
 		this.#reads.readOpenChat();
 	}
 
-	refresh(): Promise<void> {
-		return this.#fetches.track(this.#reconcile());
+	refresh({ automatic = false } = {}): Promise<void> {
+		return this.#fetches.track(this.#reconcile({ automatic }));
 	}
 
 	retry(): void {

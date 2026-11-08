@@ -1,51 +1,51 @@
 <script lang="ts">
-	import { MapPinIcon } from "phosphor-svelte";
-	import { Map, Marker, TileLayer } from "sveaflet";
+	import MapPinIcon from "phosphor-svelte/lib/MapPinIcon";
 
-	import { openExternalLink } from "$lib/platform/link-opener";
-	import type { LocationMessage } from "$lib/model/messaging/messages";
-	import { messageRef } from "./context";
+	import { openExternalLink } from "#lib/platform/link-opener.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
+	import type { LocationMessage } from "#lib/model/messaging/messages.ts";
+	import MessageBubble from "./MessageBubble.svelte";
+	import { singleClick } from "./single-click";
 
 	let { message }: { message: LocationMessage["body"] } = $props();
 
-	const ref = messageRef();
-
-	function openMaps() {
-		const url = `https://www.google.com/maps/search/?api=1&query=${message.lat},${message.lon}`;
-		openExternalLink(url);
+	const mapUrl = $derived.by(() => {
+		switch (currentPlatform()) {
+			case "android":
+				return `geo:${message.lat},${message.lon}?q=${message.lat},${message.lon}`;
+			case "ios":
+			case "macos":
+			case "windows":
+			case "linux":
+			case "freebsd":
+			case "dragonfly":
+			case "netbsd":
+			case "openbsd":
+			case "solaris":
+			case "web":
+				return `https://www.openstreetmap.org/?mlat=${message.lat}&mlon=${message.lon}#map=16/${message.lat}/${message.lon}`;
+		}
+	});
+	function openMap(event: MouseEvent) {
+		event.preventDefault();
+		openExternalLink(mapUrl);
 	}
 </script>
 
-<button
-	type="button"
-	class="relative isolate h-32 w-48 cursor-pointer overflow-hidden rounded-lg border border-border bg-muted md:h-48 md:w-64"
-	onclick={openMaps}
-	{@attach ref}
->
-	<div class="pointer-events-none absolute inset-0 z-10"></div>
-	<Map
-		options={{
-			center: [message.lat, message.lon],
-			zoom: 14,
-			zoomControl: false,
-			attributionControl: false,
-			dragging: false,
-			touchZoom: false,
-			scrollWheelZoom: false,
-			doubleClickZoom: false,
-			boxZoom: false,
-			keyboard: false,
-		}}
+<MessageBubble tone="sent">
+	<a
+		href={mapUrl}
+		onclick={openMap}
+		{@attach singleClick}
+		class="-mx-3 -my-2 flex items-center gap-3 rounded-[inherit] px-3 py-2 select-none"
 	>
-		<TileLayer
-			url={"https://tile.openstreetmap.org/{z}/{x}/{y}.png"}
-			options={{ maxZoom: 19 }}
-		/>
-		<Marker latLng={[message.lat, message.lon]} />
-	</Map>
-	<div
-		class="absolute right-2 bottom-2 z-20 flex size-8 items-center justify-center rounded-full bg-background shadow-sm"
-	>
-		<MapPinIcon weight="fill" class="size-5 text-foreground" />
-	</div>
-</button>
+		<MapPinIcon size={28} weight="fill" aria-hidden="true" />
+		<div>
+			<div class="font-medium">Location</div>
+			<div class="text-xs opacity-70">
+				{message.lat.toFixed(5)}, {message.lon.toFixed(5)}
+			</div>
+			<span class="text-sm underline underline-offset-2"> Open map </span>
+		</div>
+	</a>
+</MessageBubble>

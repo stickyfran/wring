@@ -5,7 +5,7 @@
 	import PushPinSlashIcon from "phosphor-svelte/lib/PushPinSlashIcon";
 	import StarIcon from "phosphor-svelte/lib/StarIcon";
 
-	import * as Empty from "$lib/components/ui/empty";
+	import * as Empty from "#lib/components/ui/empty/index.ts";
 
 	let {
 		filtered = false,

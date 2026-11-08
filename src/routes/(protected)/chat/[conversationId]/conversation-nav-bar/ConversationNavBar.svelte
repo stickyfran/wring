@@ -2,19 +2,19 @@
 	import ArrowLeftIcon from "phosphor-svelte/lib/ArrowLeftIcon";
 	import DownloadSimpleIcon from "phosphor-svelte/lib/DownloadSimpleIcon";
 
-	import { getConversations } from "$lib/chat/conversations-context.svelte";
-	import { isVideoContent } from "$lib/components/album/album";
+	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
+	import { isVideoContent } from "#lib/components/album/album.ts";
 	import {
 		getPersistentAlbumSlides,
 		loadAlbumSlides,
-	} from "$lib/components/album/album-lightbox";
-	import BackLink from "$lib/components/navigation/BackLink.svelte";
-	import ProgressiveBlur from "$lib/components/shared/ProgressiveBlur.svelte";
-	import { Button } from "$lib/components/ui/button";
-	import { Skeleton } from "$lib/components/ui/skeleton";
-	import { profileMediaUrl, proxyMediaUrl } from "$lib/util/media";
-	import { exportProfileData } from "$lib/util/profile-exporter";
-	import { topChrome } from "$lib/util/screen-chrome.svelte";
+	} from "#lib/components/album/album-lightbox.ts";
+	import BackLink from "#lib/components/navigation/BackLink.svelte";
+	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
+	import { Button } from "#lib/components/ui/button/index.ts";
+	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
+	import { profileMediaUrl, proxyMediaUrl } from "#lib/util/media.ts";
+	import { exportProfileData } from "#lib/util/profile-exporter.ts";
+	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
 	import { getConversationState } from "../conversation-state.svelte";
 	import { expiringImageCache } from "../messages/message/ExpiringImageMessage.svelte";
 	import { expiringVideoCache } from "../messages/message/VideoMessage.svelte";

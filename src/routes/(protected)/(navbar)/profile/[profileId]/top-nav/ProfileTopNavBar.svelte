@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { DownloadSimpleIcon } from "phosphor-svelte";
+	import DownloadSimpleIcon from "phosphor-svelte/lib/DownloadSimpleIcon";
 
-	import { Button } from "$lib/components/ui/button";
-	import type { Profile } from "$lib/model/users/profiles";
-	import { exportProfileData } from "$lib/util/profile-exporter";
+	import { Button } from "#lib/components/ui/button/index.ts";
+	import type { Profile } from "#lib/model/users/profiles.ts";
+	import { exportProfileData } from "#lib/util/profile-exporter.ts";
 	import type { PendingViewabilityChange } from "../profile-state.svelte";
 	import EditProfileButton from "./EditProfileButton.svelte";
 	import FavoriteProfileToggle from "./FavoriteProfileToggle.svelte";
