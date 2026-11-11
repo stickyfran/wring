@@ -13,7 +13,7 @@ permissions:
 jobs:
   build:
     name: Build Android APK (Docker)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
 
     steps:
@@ -47,14 +47,19 @@ jobs:
       - name: Sign APK (Debug Certificate for Testing)
         id: sign_apk
         run: |
-          sudo apt-get update && sudo apt-get install -y apksigner
+          APKSIGNER_BIN=$(which apksigner 2>/dev/null || find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER_BIN" ]; then
+            sudo apt-get update && sudo apt-get install -y apksigner
+            APKSIGNER_BIN="apksigner"
+          fi
+          echo "Using apksigner at: $APKSIGNER_BIN"
           if [ ! -f "debug.keystore" ]; then
             echo "debug.keystore not found, generating a new one"
             keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
           UNSIGNED_APK="${{ steps.find_apk.outputs.apk_path }}"
           SIGNED_APK="open-grind-signed-debug.apk"
-          apksigner sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out "$SIGNED_APK" "$UNSIGNED_APK"
+          "$APKSIGNER_BIN" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out "$SIGNED_APK" "$UNSIGNED_APK"
           echo "signed_apk=$SIGNED_APK" >> $GITHUB_OUTPUT
 
       - name: Upload Signed APK Artifact
