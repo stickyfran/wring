@@ -37,14 +37,14 @@ jobs:
         run: |
           docker compose run --rm build
 
-      - name: Locate Unsigned APK
+      - name: Locate Release APK
         id: find_apk
         run: |
-          APK_PATH=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
-          echo "Found APK at: $APK_PATH"
+          APK_PATH=$(find src-tauri/gen/android/app/build/outputs/apk -path "*/release/*.apk" | head -n 1)
+          echo "Found Release APK at: $APK_PATH"
           echo "apk_path=$APK_PATH" >> $GITHUB_OUTPUT
 
-      - name: Sign APK (Debug Certificate for Testing)
+      - name: Sign Release APK
         id: sign_apk
         run: |
           APKSIGNER_BIN=$(which apksigner 2>/dev/null || find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1)
@@ -58,14 +58,14 @@ jobs:
             keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
           UNSIGNED_APK="${{ steps.find_apk.outputs.apk_path }}"
-          SIGNED_APK="open-grind-signed-debug.apk"
+          SIGNED_APK="open-grind-release.apk"
           "$APKSIGNER_BIN" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out "$SIGNED_APK" "$UNSIGNED_APK"
           echo "signed_apk=$SIGNED_APK" >> $GITHUB_OUTPUT
 
-      - name: Upload Signed APK Artifact
+      - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: open-grind-android-signed-debug
+          name: open-grind-android-release
           path: ${{ steps.sign_apk.outputs.signed_apk }}
           retention-days: 7
 
