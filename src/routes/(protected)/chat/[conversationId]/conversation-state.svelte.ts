@@ -1,4 +1,4 @@
-/* eslint max-lines: ["error", { "max": 602, "skipBlankLines": true, "skipComments": true }] -- Keep the fetch snapshot beside its reconciliation. */
+/* eslint max-lines: ["error", { "max": 606, "skipBlankLines": true, "skipComments": true }] -- Keep the fetch snapshot beside its reconciliation. */
 
 import { createContext } from "svelte";
 
@@ -15,6 +15,7 @@ import {
 	offerEntitlementBypass,
 	reportRefusedDespiteBypass,
 } from "#lib/entitlements/bypass.svelte.ts";
+import { t } from "#lib/i18n/index.ts";
 import { previewFromMessage } from "#lib/model/messaging/message-preview.ts";
 import { reconciler } from "#lib/util/reconcile.ts";
 import {
@@ -64,6 +65,7 @@ export class ConversationState {
 	loading = $state(true);
 	loadingMore = $state(false);
 	refreshing = $state(false);
+	refreshFailed = $state(false);
 	error: Error | null = $state(null);
 	lastReadTimestamp: number | null = $state(null);
 	// Resolved from the stored id on every read, so unsending, deleting or
@@ -225,6 +227,7 @@ export class ConversationState {
 			return;
 		}
 		this.refreshing = true;
+		this.refreshFailed = false;
 		this.#refreshRequestedSinceFetchStart = false;
 		const localIdsAtFetchStart = this.messages.map((m) => m.messageId);
 		try {
@@ -261,11 +264,12 @@ export class ConversationState {
 		} catch (error) {
 			if (this.#destroyed) return;
 			console.error("Failed to reconcile messages", error);
+			this.refreshFailed = true;
 			if (error instanceof ConversationUnavailableError) {
 				this.error = error;
 			} else {
 				showErrorToast({
-					label: "Failed to refresh messages",
+					label: t("chat.conversation.errors.refreshFailed"),
 					error,
 					onRetry: () => void this.refresh(),
 				});
@@ -415,7 +419,7 @@ export class ConversationState {
 				this.error = error;
 			} else {
 				showErrorToast({
-					label: "Failed to load more messages",
+					label: t("chat.conversation.errors.loadMoreFailed"),
 					error,
 				});
 			}
@@ -489,7 +493,7 @@ export class ConversationState {
 				urn === "urn:gr:err:entitlement_limit"
 			) {
 				const lease = await offerEntitlementBypass({
-					reason: "Daily expiring photo limit reached. Sending more requires a Grindr subscription.",
+					reason: "chat.conversation.bypassReason.expiringPhotoLimit",
 				});
 				if (lease === null) return;
 				await this.#attemptSend(delivery)
@@ -648,7 +652,7 @@ export class ConversationState {
 		} catch (error) {
 			console.error(error);
 			showErrorToast({
-				label: "Failed to mark conversation as read",
+				label: t("chat.conversations.errors.markReadFailed"),
 				error,
 			});
 		}

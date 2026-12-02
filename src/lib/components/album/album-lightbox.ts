@@ -70,7 +70,9 @@ function loadAlbumsCache(): Map<number, AlbumSlide[]> {
 						} else if (
 							value &&
 							typeof value === "object" &&
-							Array.isArray((value as { slides?: AlbumSlide[] }).slides)
+							Array.isArray(
+								(value as { slides?: AlbumSlide[] }).slides,
+							)
 						) {
 							map.set(
 								albumId,
@@ -172,7 +174,9 @@ export async function loadAlbumSlides(albumId: number): Promise<AlbumSlide[]> {
 		const persistentExisting = getPersistentAlbumSlides(albumId);
 		const slides = await Promise.all(
 			ready.map(async (slide) => {
-				const kind = isVideoContent(slide.contentType) ? "video" : "image";
+				const kind = isVideoContent(slide.contentType)
+					? "video"
+					: "image";
 				const existing = persistentExisting.find(
 					(s) => s.contentId === slide.contentId,
 				);
@@ -195,7 +199,8 @@ export async function loadAlbumSlides(albumId: number): Promise<AlbumSlide[]> {
 			}),
 		);
 		const forgottenMeanwhile =
-			!isAccountEpochCurrent(epoch) || forgetCountOf(albumId) !== forgetCount;
+			!isAccountEpochCurrent(epoch) ||
+			forgetCountOf(albumId) !== forgetCount;
 		if (!forgottenMeanwhile && ready.length === album.content.length) {
 			slidesByAlbum.set(albumId, { slides, at: requestedAt });
 			persistentAlbumCache.set(albumId, slides);
@@ -307,7 +312,7 @@ export function openAlbumLightbox({
 			}
 			if (onreply || onreact)
 				applyPhotoSwipeReply(lightbox, {
-					label: "Reply to album item",
+					label: "media.lightbox.reply.a11y.albumItem",
 					signal,
 					canReply: (pswp) => {
 						const slide = slides[pswp.currIndex];

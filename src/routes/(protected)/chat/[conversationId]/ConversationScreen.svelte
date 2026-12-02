@@ -2,8 +2,11 @@
 	import { untrack } from "svelte";
 
 	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
+	import PageTitle from "#lib/components/shared/PageTitle.svelte";
 	import * as Card from "#lib/components/ui/card/index.ts";
+	import { t } from "#lib/i18n/index.ts";
 	import { setScreenLeaving } from "#lib/platform/back-gesture-event.svelte.ts";
+	import { followSoftKeyboard } from "#lib/platform/keyboard-follow.ts";
 	import type { MessageDraft } from "#lib/model/messaging/messages.ts";
 	import ChatNavBar from "./conversation-nav-bar/ConversationNavBar.svelte";
 	import {
@@ -65,14 +68,23 @@
 
 	setConversationState(() => conversationState);
 
-	const conversation = $derived(conversations.get(conversationId));
+	const conversation = $derived(conversations?.get?.(conversationId));
 	const isBlocked = $derived(conversation?.data.isBlocked ?? false);
 
 	let composerHeight = $state(0);
 </script>
 
+{#if !leaving}
+	<PageTitle
+		page={conversationState.profile?.name ||
+			t("chat.conversation.navBar.a11y.navigation")}
+	/>
+{/if}
 <ChatNavBar />
-<Card.Content class="relative flex min-h-0 flex-1 flex-col p-0">
+<Card.Content
+	class="relative flex min-h-0 flex-1 flex-col p-0"
+	{@attach followSoftKeyboard}
+>
 	<ConversationMessages {composerHeight} />
 	{#if isBlocked}
 		<div

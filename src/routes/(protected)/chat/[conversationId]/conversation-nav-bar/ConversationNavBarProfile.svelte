@@ -5,6 +5,7 @@
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
 	import * as Avatar from "#lib/components/ui/avatar/index.ts";
 	import * as Card from "#lib/components/ui/card/index.ts";
+	import { t } from "#lib/i18n/index.ts";
 	import type { ConversationProfile } from "../conversation-state.svelte";
 
 	let {
@@ -13,7 +14,10 @@
 	}: { profile: ConversationProfile; isBlocked?: boolean } = $props();
 </script>
 
-<a href="/profile/{profile.profileId}" class="flex-1 py-4 ps-0 pe-4">
+<a
+	href="/profile/{profile.profileId}"
+	class="flex-1 rounded-s-[--spacing(9.5)] rounded-e-chat-panel py-4 ps-2 pe-4 -outline-offset-2"
+>
 	<Card.Header class="flex items-center gap-4 px-0">
 		<Avatar.Root
 			class={[
@@ -51,10 +55,10 @@
 				{/if}
 			</Card.Title>
 			{#if profile.distance !== null && profile.distance !== undefined}
-				<Card.Description class="truncate flex items-center gap-1.5">
+				<Card.Description class="flex items-center gap-1.5 truncate">
 					<DistanceFormatted distance={profile.distance} />
 					{#if isBlocked}
-						<span class="text-destructive font-medium">• Blocked</span>
+						<span class="font-medium text-destructive">• Blocked</span>
 					{/if}
 				</Card.Description>
 			{:else if isBlocked}
@@ -62,9 +66,9 @@
 					This user blocked you or chat is unavailable
 				</Card.Description>
 			{:else}
-				<Card.Description class="truncate"
-					>Distance unknown</Card.Description
-				>
+				<Card.Description class="truncate">
+					{t("chat.conversation.navBar.distanceUnknown")}
+				</Card.Description>
 			{/if}
 		</div>
 	</Card.Header>

@@ -10,11 +10,13 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.service.notification.StatusBarNotification
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import org.opengrind.MainActivity
 import org.opengrind.R
+import org.opengrind.disguise.Disguise
+import org.opengrind.language.NativeLanguage
 
 object PushNotifier {
 	const val EXTRA_DEEPLINK = "org.opengrind.push.extra.DEEPLINK"
@@ -89,20 +91,22 @@ object PushNotifier {
 
 	fun createChannels(context: Context) {
 		val manager = context.getSystemService(NotificationManager::class.java)
-		manager.createNotificationChannel(
-			NotificationChannel(
-				MESSAGES_CHANNEL,
-				context.getString(R.string.push_channel_messages),
-				NotificationManager.IMPORTANCE_HIGH,
-			),
-		)
-		manager.createNotificationChannel(
-			NotificationChannel(
-				TAPS_CHANNEL,
-				context.getString(R.string.push_channel_taps),
-				NotificationManager.IMPORTANCE_DEFAULT,
-			),
-		)
+		val localized = NativeLanguage.localized(context)
+		for (channel in channels) {
+			manager.createNotificationChannel(
+				NotificationChannel(channel.id, localized.getString(channel.name), channel.importance),
+			)
+		}
+	}
+
+	fun renameChannels(context: Context) {
+		val manager = context.getSystemService(NotificationManager::class.java)
+		val localized = NativeLanguage.localized(context)
+		for (channel in channels) {
+			val existing = manager.getNotificationChannel(channel.id) ?: continue
+			existing.name = localized.getString(channel.name)
+			manager.createNotificationChannel(existing)
+		}
 	}
 
 	fun channelOf(kind: PushKind) = when (kind) {
@@ -118,10 +122,6 @@ object PushNotifier {
 		deeplink: String,
 		kind: PushKind = PushKind.Message,
 	) {
-		if (!PushSettings.notificationsEnabled(context)) return
-		if (!notificationsPermitted(context)) return
-		if (!PushSettings.categoryEnabled(context, kind)) return
-
 		createChannels(context)
 		val channel = channelOf(kind)
 		val id = tag.hashCode()
@@ -161,12 +161,13 @@ object PushNotifier {
 		val channel = channelOf(decision.kind)
 		val id = decision.postedId
 		val builder = NotificationCompat.Builder(context, channel)
-			.setSmallIcon(R.drawable.ic_notification)
+			.setSmallIcon(Disguise.current(context).notificationIcon)
 			.setColor(ContextCompat.getColor(context, R.color.brand_primary))
 			.setShowWhen(true)
 			.setAutoCancel(true)
 			.setContentIntent(openIntent(context, id, decision.deeplink))
 			.addExtras(Bundle().apply { putString(EXTRA_SENDER_ID, decision.senderId) })
+			.addExtras(Disguise.notificationExtras(context))
 		when (decision.kind) {
 			PushKind.Message -> ConversationNotification.post(
 				context,
@@ -207,7 +208,7 @@ object PushNotifier {
 	}
 
 	private fun openIntent(context: Context, requestCode: Int, deeplink: String): PendingIntent {
-		val intent = Intent(context, MainActivity::class.java)
+		val intent = Disguise.launchIntent(context)
 			.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 			.putExtra(EXTRA_DEEPLINK, deeplink)
 		return PendingIntent.getActivity(
@@ -244,4 +245,11 @@ object PushNotifier {
 	}
 
 	private data class Posted(val tag: String?, val id: Int)
+
+	private class Channel(val id: String, @StringRes val name: Int, val importance: Int)
+
+	private val channels = listOf(
+		Channel(MESSAGES_CHANNEL, R.string.push_channel_messages, NotificationManager.IMPORTANCE_HIGH),
+		Channel(TAPS_CHANNEL, R.string.push_channel_taps, NotificationManager.IMPORTANCE_DEFAULT),
+	)
 }

@@ -6,6 +6,7 @@
 	import FireIcon from "phosphor-svelte/lib/FireIcon";
 	import PushPinIcon from "phosphor-svelte/lib/PushPinIcon";
 	import { untrack } from "svelte";
+	import type { HTMLAttributes } from "svelte/elements";
 
 	import {
 		getProfile,
@@ -15,16 +16,34 @@
 	import { getOrCreateConversationsState } from "#lib/chat/conversations-context.svelte.ts";
 	import BrokenUserAvatar from "#lib/components/profile/BrokenUserAvatar.svelte";
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
+	import SplashIcon from "#lib/components/right-now/SplashIcon.svelte";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { Badge } from "#lib/components/ui/badge/index.ts";
 	import { tabsListVariants } from "#lib/components/ui/tabs/index.ts";
+	import { t } from "#lib/i18n/index.ts";
 	import { getTapsState } from "#lib/interest/taps-state.svelte.ts";
+	import { softKeyboardShrinksPage } from "#lib/platform/soft-keyboard.svelte.ts";
 	import { returnTo } from "#lib/util/history.ts";
 	import { isWithin } from "#lib/util/pathname.ts";
 	import { isPlainClick } from "#lib/util/plain-click.ts";
+	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import { bottomChrome } from "#lib/util/screen-chrome.svelte.ts";
 
-	let { ourProfileId }: { ourProfileId: number } = $props();
+	let {
+		ourProfileId,
+		...attachments
+	}: { ourProfileId: number } & Pick<HTMLAttributes<HTMLElement>, symbol> =
+		$props();
+
+	const TABS = [
+		"browse",
+		"rightNow",
+		"interest",
+		"inbox",
+		"unread",
+		"pinned",
+		"me",
+	] as const;
 
 	const syncHash = $derived(
 		getProfileSync(ourProfileId)?.medias?.[0]?.mediaHash ?? null,
@@ -54,13 +73,48 @@
 	const taps = untrack(() => getTapsState(ourProfileId));
 	const hasUnseenTaps = $derived(taps.hasUnseen);
 
-	const isChatRoute = $derived(
-		page.route.id?.startsWith("/(protected)/chat") ?? false,
-	);
 	const currentChatTab = $derived(
 		page.url.searchParams.get("tab") ?? "inbox",
 	);
 
+	const currentTab = $derived.by(() => {
+		const route = page.route.id ?? "";
+		if (route === "/(protected)/(navbar)/(root)") {
+			return "browse";
+		}
+		if (route === "/(protected)/(navbar)/right-now") {
+			return "rightNow";
+		}
+		if (route.startsWith("/(protected)/(navbar)/interest")) {
+			return "interest";
+		}
+		if (route === "/(protected)/chat") {
+			if (currentChatTab === "unread") return "unread";
+			if (currentChatTab === "pinned") return "pinned";
+			return "inbox";
+		}
+		if (route === "/(protected)/(navbar)/settings/(me)") {
+			return "me";
+		}
+		return null;
+	});
+
+	const currentSection = $derived(
+		page.route.id === "/(protected)/chat/[conversationId]"
+			? currentChatTab === "unread"
+				? "unread"
+				: currentChatTab === "pinned"
+					? "pinned"
+					: "inbox"
+			: currentTab,
+	);
+
+	const tabs = new RovingFocusState({
+		keys: () => TABS,
+		orientation: "horizontal",
+		wrap: "loop",
+		restingKey: () => currentSection ?? TABS[0],
+	});
 	function tabNavigation({
 		href,
 		landsOn = href,
@@ -85,136 +139,173 @@
 </script>
 
 {#snippet label(text: string)}
-	<span class="label" data-label={text}>{text}</span>
+	<span class="label" data-label={text}>
+		<span data-slot="navbar-tab-label" class="max-w-full truncate"
+			>{text}</span
+		>
+	</span>
 {/snippet}
 
 <ProgressiveBlur
+	{...attachments}
+	data-slot="navbar"
 	direction="bottomToTop"
 	tag="nav"
-	aria-label="Main"
-	class="fixed bottom-0 z-50 w-full pt-2 pb-fixed-nav"
+	aria-label={t("shell.navBar.a11y.navigation")}
+	class="fixed bottom-0 z-50 w-full pt-2 px-safe pb-fixed-nav"
 	bgClass="bg-linear-to-t from-background to-transparent"
-	contentClass="flex gap-2 overflow-auto no-scrollbar px-1 *:first:ms-auto *:last:me-auto"
-	contentScrollIntent="x"
+	hidden={softKeyboardShrinksPage()}
 	{@attach bottomChrome}
 >
 	<div
-		class={[
-			tabsListVariants({ variant: "default" }),
-			"links shrink-0 [&>a>svg]:size-5!",
-		]}
+		role="toolbar"
+		aria-label={t("shell.navBar.a11y.sections")}
+		class="flex justify-center gap-2 px-1"
+		{@attach tabs.container}
 	>
-		<a
-			href="/"
-			data-active={page.route.id === "/(protected)/(navbar)/(root)"}
-			onclick={tabNavigation({ href: "/" })}
+		<div
+			class={[
+				tabsListVariants({ variant: "default" }),
+				"links min-w-0 [&>a>svg]:size-5!",
+			]}
 		>
-			<DotsNineIcon weight="fill" />
-			{@render label("Browse")}
-		</a>
+			<a
+				href="/"
+				data-active={currentTab === "browse"}
+				aria-current={currentSection === "browse" ? "page" : undefined}
+				onclick={tabNavigation({ href: "/" })}
+				{@attach tabs.item("browse")}
+			>
+				<DotsNineIcon weight="fill" />
+				{@render label(t("shell.navBar.tabs.browse"))}
+			</a>
+			<a
+				href="/right-now"
+				data-active={currentTab === "rightNow"}
+				aria-current={currentSection === "rightNow"
+					? "page"
+					: undefined}
+				onclick={tabNavigation({ href: "/right-now" })}
+				{@attach tabs.item("rightNow")}
+			>
+				<SplashIcon weight="fill" />
+				{@render label(t("shell.navBar.tabs.rightNow"))}
+			</a>
+			<a
+				href="/interest"
+				data-active={currentTab === "interest"}
+				aria-current={currentSection === "interest"
+					? "page"
+					: undefined}
+				onclick={tabNavigation({
+					href: "/interest",
+					landsOn: "/interest/taps",
+				})}
+				{@attach tabs.item("interest")}
+			>
+				<FireIcon weight="fill" />
+				{@render label(t("common.sections.interest"))}
+				{#if hasUnseenTaps}
+					<Badge
+						class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
+					/>
+				{/if}
+			</a>
+			<a
+				href="/chat"
+				data-active={currentTab === "inbox"}
+				aria-current={currentSection === "inbox" ? "page" : undefined}
+				onclick={tabNavigation({ href: "/chat" })}
+				{@attach tabs.item("inbox")}
+			>
+				<ChatCircleIcon weight="fill" />
+				{@render label(t("shell.navBar.tabs.inbox"))}
+				{#if hasUnreadInbox}
+					<Badge
+						class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
+					/>
+				{/if}
+			</a>
+			<a
+				href="/chat?tab=unread"
+				data-active={currentTab === "unread"}
+				aria-current={currentSection === "unread" ? "page" : undefined}
+				{@attach tabs.item("unread")}
+			>
+				<ChatDotsIcon weight="fill" />
+				{@render label("Unread")}
+				{#if hasUnreadAll}
+					<Badge
+						class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
+					/>
+				{/if}
+			</a>
+			<a
+				href="/chat?tab=pinned"
+				data-active={currentTab === "pinned"}
+				aria-current={currentSection === "pinned" ? "page" : undefined}
+				{@attach tabs.item("pinned")}
+			>
+				<PushPinIcon weight="fill" />
+				{@render label("Pin")}
+				{#if hasUnreadPinned}
+					<Badge
+						class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
+					/>
+				{/if}
+			</a>
+		</div>
 		<a
-			href="/interest"
-			data-active={page.route.id?.startsWith(
-				"/(protected)/(navbar)/interest",
-			)}
-			onclick={tabNavigation({
-				href: "/interest",
-				landsOn: "/interest/taps",
-			})}
+			href="/settings"
+			aria-label={t("shell.navBar.a11y.me")}
+			aria-current={currentSection === "me" ? "page" : undefined}
+			onclick={tabNavigation({ href: "/settings" })}
+			class={[
+				"flex size-14 shrink-0 rounded-full border bg-muted p-1 transition-colors motion-reduce:transition-none",
+				{
+					"border-2 border-accent": currentTab === "me",
+					"border-border": currentTab !== "me",
+				},
+			]}
+			{@attach tabs.item("me")}
 		>
-			<FireIcon weight="fill" />
-			{@render label("Interest")}
-			{#if hasUnseenTaps}
-				<Badge
-					class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
+			{#await myProfilePhotos}
+				<UserAvatar
+					mediaHash={syncHash}
+					own
+					class="size-full *:rounded-full"
+					size="lg"
 				/>
-			{/if}
-		</a>
-		<a
-			href="/chat"
-			data-active={isChatRoute && currentChatTab === "inbox"}
-			onclick={tabNavigation({ href: "/chat" })}
-		>
-			<ChatCircleIcon weight="fill" />
-			{@render label("Inbox")}
-			{#if hasUnreadInbox}
-				<Badge
-					class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
+			{:then photos}
+				{@const mainPhoto = photos[0] as
+					| { mediaHash: string }
+					| undefined}
+				<UserAvatar
+					mediaHash={mainPhoto?.mediaHash ?? null}
+					own
+					class="size-full *:rounded-full"
+					size="lg"
 				/>
-			{/if}
-		</a>
-		<a
-			href="/chat?tab=unread"
-			data-active={isChatRoute && currentChatTab === "unread"}
-		>
-			<ChatDotsIcon weight="fill" />
-			{@render label("Unread")}
-			{#if hasUnreadAll}
-				<Badge
-					class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
-				/>
-			{/if}
-		</a>
-		<a
-			href="/chat?tab=pinned"
-			data-active={isChatRoute && currentChatTab === "pinned"}
-		>
-			<PushPinIcon weight="fill" />
-			{@render label("Pin")}
-			{#if hasUnreadPinned}
-				<Badge
-					class="absolute inset-e-2 top-1 size-2.5 rounded-full p-0"
-				/>
-			{/if}
+			{:catch}
+				<BrokenUserAvatar />
+			{/await}
 		</a>
 	</div>
-	<a
-		href="/settings"
-		aria-label="Me"
-		onclick={tabNavigation({ href: "/settings" })}
-		class={[
-			"flex size-14 shrink-0 rounded-full border bg-muted p-1 transition-colors motion-reduce:transition-none",
-			{
-				"border-2 border-accent":
-					page.route.id === "/(protected)/(navbar)/settings/(me)",
-				"border-border":
-					page.route.id !== "/(protected)/(navbar)/settings/(me)",
-			},
-		]}
-	>
-		{#await myProfilePhotos}
-			<UserAvatar
-				mediaHash={syncHash}
-				class="size-full *:rounded-full"
-				size="lg"
-			/>
-		{:then photos}
-			{@const mainPhoto = photos[0] as
-				{ mediaHash: string } | undefined}
-			<UserAvatar
-				mediaHash={mainPhoto?.mediaHash ?? null}
-				class="size-full *:rounded-full"
-				size="lg"
-			/>
-		{:catch}
-			<BrokenUserAvatar />
-		{/await}
-	</a>
 </ProgressiveBlur>
 
 <style lang="postcss">
 	@reference "$layout";
 
 	.links a {
-		@apply relative inline-flex h-[calc(100%-1px)] flex-1 flex-col items-center justify-center gap-0.5 rounded-full border border-transparent! px-3 py-1 text-xs whitespace-nowrap text-foreground/60 transition-colors group-data-vertical/tabs:rounded-2xl group-data-vertical/tabs:px-3 group-data-vertical/tabs:py-1.5 hover:bg-input/20 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none dark:text-muted-foreground dark:hover:bg-input/20 data-active:font-medium data-active:text-foreground dark:data-active:border-input dark:data-active:text-accent [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+		@apply relative inline-flex h-[calc(100%-1px)] max-w-max min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full border border-transparent! px-3 py-1 text-xs whitespace-nowrap text-foreground/60 transition-colors group-data-vertical/tabs:rounded-2xl group-data-vertical/tabs:px-3 group-data-vertical/tabs:py-1.5 hover:bg-input/20 disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none dark:text-muted-foreground dark:hover:bg-input/20 data-active:font-medium data-active:text-foreground dark:data-active:border-input dark:data-active:text-accent [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
 	}
 
 	.label {
-		@apply flex flex-col items-center;
+		@apply flex max-w-full flex-col items-center;
 	}
 
 	.label::after {
-		@apply invisible h-0 overflow-hidden font-medium select-none;
+		@apply invisible h-0 max-w-full overflow-hidden font-medium select-none;
 		content: attr(data-label);
 	}
 </style>

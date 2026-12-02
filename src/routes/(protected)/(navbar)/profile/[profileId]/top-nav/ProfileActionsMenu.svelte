@@ -14,8 +14,9 @@
 	import ReportSheet from "#lib/components/report/ReportSheet.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
-	import type { Profile } from "#lib/model/users/profiles.ts";
+	import { t } from "#lib/i18n/index.ts";
 	import { exportProfileData } from "#lib/util/profile-exporter.ts";
+	import type { Profile } from "#lib/model/users/profiles.ts";
 	import {
 		applyViewabilityChange,
 		type PendingViewabilityChange,
@@ -52,7 +53,7 @@
 			<Button
 				size="icon-lg"
 				variant="secondary"
-				aria-label="Profile menu"
+				aria-label={t("profile.topNav.actionsMenu.a11y.trigger")}
 				class={[className, "size-12"]}
 				{...props}
 			>
@@ -61,6 +62,50 @@
 		{/snippet}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content class="w-56" align="end">
+		<DropdownMenu.Item
+			onSelect={async () => {
+				try {
+					const clipboard =
+						await import("@tauri-apps/plugin-clipboard-manager");
+					await clipboard.writeText(String(profileId));
+					toast.success(
+						t("profile.topNav.actionsMenu.idCopied", {
+							id: String(profileId),
+						}),
+					);
+				} catch (error) {
+					console.error(error);
+					showErrorToast({
+						label: t(
+							"profile.topNav.actionsMenu.errors.copyIdFailed",
+						),
+						error,
+					});
+				}
+			}}
+		>
+			<CopyIcon class="size-5" />
+			{t("profile.topNav.actionsMenu.copyId")}
+		</DropdownMenu.Item>
+		<DropdownMenu.Item onSelect={() => (reportOpen = true)}>
+			<FlagIcon class="size-5" />
+			{t("profile.topNav.actionsMenu.report")}
+		</DropdownMenu.Item>
+		<DropdownMenu.Item
+			onSelect={() =>
+				applyViewabilityChange({
+					change: markHidden,
+					request: () => hideUser({ profileId }),
+					failureLabel: t("common.viewability.errors.hideFailed"),
+				})}
+		>
+			<EyeSlashIcon class="size-5" />
+			{t("profile.topNav.actionsMenu.hide")}
+		</DropdownMenu.Item>
+		<DropdownMenu.Item onSelect={block}>
+			<ProhibitIcon class="size-5" />
+			{t("profile.topNav.actionsMenu.block")}
+		</DropdownMenu.Item>
 		<DropdownMenu.Item
 			onSelect={async () => {
 				await exportProfileData({
@@ -72,45 +117,11 @@
 			<DownloadSimpleIcon class="size-5" />
 			Download profile & media
 		</DropdownMenu.Item>
-		<DropdownMenu.Item
-			onSelect={async () => {
-				try {
-					const clipboard =
-						await import("@tauri-apps/plugin-clipboard-manager");
-					await clipboard.writeText(String(profileId));
-					toast.success("Profile ID copied to clipboard");
-				} catch (error) {
-					console.error(error);
-					showErrorToast({
-						label: "Failed to copy profile ID",
-						error,
-					});
-				}
-			}}
-		>
-			<CopyIcon class="size-5" />
-			Copy profile ID
-		</DropdownMenu.Item>
-		<DropdownMenu.Item onSelect={() => (reportOpen = true)}>
-			<FlagIcon class="size-5" />
-			Report profile
-		</DropdownMenu.Item>
-		<DropdownMenu.Item
-			onSelect={() =>
-				applyViewabilityChange({
-					change: markHidden,
-					request: () => hideUser({ profileId }),
-					failureLabel: "Failed to hide user",
-				})}
-		>
-			<EyeSlashIcon class="size-5" />
-			Hide profile
-		</DropdownMenu.Item>
-		<DropdownMenu.Item onSelect={block}>
-			<ProhibitIcon class="size-5" />
-			Block profile
-		</DropdownMenu.Item>
 	</DropdownMenu.Content>
 </DropdownMenu.Root>
 
-<ReportSheet bind:open={reportOpen} {profileId} onBlock={block} />
+<ReportSheet
+	bind:open={reportOpen}
+	target={{ kind: "profile", profileId }}
+	onBlock={block}
+/>

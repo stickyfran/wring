@@ -1,38 +1,55 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 
 import { asAppError } from "#lib/api/methods.ts";
-import { isAndroidPlatform, isDesktopPlatform } from "#lib/platform/os.ts";
+import { currentPlatform } from "#lib/platform/os.ts";
 import { FCM_COMPONENT } from "#lib/updates/components.ts";
 import { getInstalledVersion } from "#lib/updates/index.ts";
 import {
 	type Announcement,
+	type FastSource,
+	fastSourceSchema,
 	type NotificationMode,
 	notificationModeSchema,
 	type NotificationPermission,
 	notificationPermissionSchema,
+	type NtfySettings,
+	ntfySettingsSchema,
 	type PushCategory,
 	type PushCategoryName,
 	pushCategorySchema,
 	type PushErrorReason,
 	pushErrorSchema,
+	type PushServer,
+	pushServerSchema,
 	type PushSignal,
 	pushSignalSchema,
 	type PushToken,
 	pushTokenSchema,
+	type RelayStatus,
+	relayStatusSchema,
 	shownConversationsSchema,
 	TAP_TAG_PREFIX,
-	type NtfySettings,
-	ntfySettingsSchema,
 } from "./types";
-import {
-	preferencesSnapshot,
-	setPreferences,
-} from "#lib/app-data/preferences.svelte.ts";
 
 export * from "./types";
 
+const UNPAIRED: RelayStatus = {
+	paired: false,
+	broken: null,
+	stopped: null,
+	alarmRaisedAt: null,
+};
+
 export function pushAvailableHere(): boolean {
-	return isAndroidPlatform() || isDesktopPlatform();
+	switch (currentPlatform()) {
+		case "android":
+		case "linux":
+		case "macos":
+		case "windows":
+			return true;
+		case "ios":
+			return false;
+	}
 }
 
 export function pushErrorReason(error: unknown): PushErrorReason | null {
@@ -94,6 +111,77 @@ export async function inFastMode(): Promise<boolean> {
 	return (await currentMode().catch(() => "slow")) === "fast";
 }
 
+export async function currentFastSource(): Promise<FastSource | null> {
+	return (
+		fastSourceSchema.nullish().parse(await invoke("push_fast_source")) ??
+		null
+	);
+}
+
+export async function setFastSource(source: FastSource): Promise<void> {
+	await invoke("push_set_fast_source", { source });
+}
+
+export async function playServicesAvailable(): Promise<boolean> {
+	return (await invoke<boolean | null>("push_play_services")) === true;
+}
+
+export function fastModeOptions(): FastSource[] {
+	switch (currentPlatform()) {
+		case "android":
+			return ["addon", "relay"];
+		case "ios":
+			return [];
+		case "linux":
+		case "macos":
+		case "windows":
+			return [];
+	}
+}
+
+export async function pushServer(): Promise<PushServer> {
+	return pushServerSchema.parse(await invoke("push_server"));
+}
+
+export async function enableRelay(): Promise<void> {
+	await invoke("push_relay_enable");
+}
+
+export async function registerRelay(): Promise<void> {
+	await invoke("push_relay_register");
+}
+
+export async function unregisterRelay(): Promise<void> {
+	await invoke("push_relay_unregister");
+}
+
+export async function cancelRelaySetup(): Promise<void> {
+	await invoke("push_relay_cancel");
+}
+
+export async function forgetRelay(): Promise<void> {
+	await invoke("push_relay_forget");
+}
+
+export async function dropRelayOrphans(): Promise<void> {
+	await invoke("push_relay_drop_orphans");
+}
+
+export async function relayStatus(): Promise<RelayStatus> {
+	return (
+		relayStatusSchema.nullish().parse(await invoke("push_relay_status")) ??
+		UNPAIRED
+	);
+}
+
+export async function maintainRelay(): Promise<RelayStatus> {
+	return (
+		relayStatusSchema
+			.nullish()
+			.parse(await invoke("push_relay_maintain")) ?? UNPAIRED
+	);
+}
+
 export async function fcmServiceInstalled(): Promise<boolean> {
 	return (
 		(await getInstalledVersion(FCM_COMPONENT).catch(() => null)) !== null
@@ -152,7 +240,7 @@ export async function watchPush(
 }
 
 export async function getNtfySettings(): Promise<NtfySettings> {
-	if (isAndroidPlatform()) {
+	if (currentPlatform() === "android") {
 		try {
 			return ntfySettingsSchema.parse(await invoke("push_ntfy_settings"));
 		} catch (error) {
@@ -162,6 +250,8 @@ export async function getNtfySettings(): Promise<NtfySettings> {
 			);
 		}
 	}
+	const { preferencesSnapshot } =
+		await import("#lib/app-data/preferences.svelte.ts");
 	const prefs = preferencesSnapshot();
 	return {
 		enabled: prefs.ntfyEnabled,
@@ -170,26 +260,29 @@ export async function getNtfySettings(): Promise<NtfySettings> {
 	};
 }
 
-export async function setNtfySettings(
-	settings: NtfySettings,
-): Promise<void> {
+export async function setNtfySettings(settings: NtfySettings): Promise<void> {
+	const { setPreferences } =
+		await import("#lib/app-data/preferences.svelte.ts");
 	await setPreferences({
 		ntfyEnabled: settings.enabled,
 		ntfyServer: settings.server,
 		ntfyTopic: settings.topic,
 	});
-	if (isAndroidPlatform()) {
+	if (currentPlatform() === "android") {
 		try {
 			await invoke("push_set_ntfy_settings", { settings });
 		} catch (error) {
-			console.warn("Could not save ntfy settings to android plugin", error);
+			console.warn(
+				"Could not save ntfy settings to android plugin",
+				error,
+			);
 		}
 	}
 }
 
 export async function sendTestNtfy(settings?: NtfySettings): Promise<void> {
 	const cfg = settings ?? (await getNtfySettings());
-	if (isAndroidPlatform()) {
+	if (currentPlatform() === "android") {
 		await invoke("push_send_test_ntfy", { settings: cfg });
 		return;
 	}
@@ -214,4 +307,3 @@ export async function sendTestNtfy(settings?: NtfySettings): Promise<void> {
 	});
 	if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
-

@@ -4,4 +4,6 @@ export { demoUploadAlbumContent } from "./mock/albums";
 export { demoUploadChatMedia } from "./mock/drawer";
 export { demoGaymojiImageUrl } from "./mock/gaymoji";
 export { demoGiphyMediaUrl, demoLinkedGifSize } from "./mock/giphy";
-export { demoCallMethod, demoRoute, demoSendCommand } from "./route";
+export { demoUploadRightNowPhoto } from "./mock/right-now-post";
+export { demoCallMethod, demoSendCommand } from "./commands";
+export { demoRoute } from "./route";

@@ -12,6 +12,7 @@
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
+	import { t } from "#lib/i18n/index.ts";
 	import { profileMediaUrl, proxyMediaUrl } from "#lib/util/media.ts";
 	import { exportProfileData } from "#lib/util/profile-exporter.ts";
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
@@ -23,7 +24,7 @@
 	const conversations = getConversations();
 	const conversationState = $derived(getConversationState()());
 	const conversation = $derived(
-		conversations.get(conversationState.conversationId),
+		conversations?.get?.(conversationState.conversationId),
 	);
 	const isBlocked = $derived(conversation?.data.isBlocked ?? false);
 
@@ -125,13 +126,13 @@
 	bgClass="bg-linear-to-b max-split:from-background split:from-card to-transparent"
 	contentClass="flex items-center h-full"
 	tag="nav"
-	aria-label="Conversation"
+	aria-label={t("chat.conversation.navBar.a11y.navigation")}
 	{@attach topChrome}
 >
 	<BackLink
 		href="/chat"
-		label="Back to chats"
-		class="flex h-full w-19 items-center justify-center"
+		label={t("chat.conversation.navBar.a11y.back")}
+		class="-me-2 flex h-full w-19 items-center justify-center rounded-full -outline-offset-2"
 	>
 		<ArrowLeftIcon size={32} />
 	</BackLink>
@@ -150,9 +151,9 @@
 			<DownloadSimpleIcon class="size-7" />
 		</Button>
 	{:else if conversationState.error}
-		<span class="flex-1">Failed to load conversation</span>
+		<span class="flex-1">{t("chat.conversation.errors.loadFailed")}</span>
 	{:else}
-		<div class="flex flex-1 items-center gap-3 py-4 ps-0">
+		<div class="flex flex-1 items-center gap-3 py-4 ps-2">
 			<Skeleton class="size-avatar rounded-full" />
 			<div class="flex flex-col gap-2">
 				<Skeleton class="h-4 w-20 rounded-md" />

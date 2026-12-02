@@ -2,15 +2,40 @@ import { render, screen } from "@testing-library/svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { vi } from "vitest";
 
+import { runningOn } from "#lib/test/platform.ts";
 import type * as AccountApi from "#lib/api/settings/account.ts";
-import type * as Os from "#lib/platform/os.ts";
 import type * as PushApi from "#lib/push/index.ts";
-import type { PushCategory, PushToken } from "#lib/push/types.ts";
+import type {
+	FastSource,
+	PushCategory,
+	PushErrorReason,
+	PushToken,
+} from "#lib/push/types.ts";
 import type NotificationsPage from "./+page.svelte";
 
 type InstallListener = () => Promise<void>;
 
 const settled = () => Promise.resolve();
+
+const actualPush = await vi.importActual<typeof PushApi>("#lib/push/index.ts");
+
+export class PushFailure extends Error {
+	constructor(readonly reason: PushErrorReason) {
+		super(reason);
+	}
+}
+
+export const PUSH_SERVER = {
+	host: "push.opengrind.org",
+	privacyPolicy: "https://opengrind.org/privacy#push-opengrind-org",
+};
+
+export const UNPAIRED = {
+	paired: false,
+	broken: null,
+	stopped: null,
+	alarmRaisedAt: null,
+};
 
 export const token: PushToken = {
 	token: "fid:APA91b",
@@ -19,20 +44,31 @@ export const token: PushToken = {
 
 export const push = {
 	addonReady: vi.fn(settled),
+	cancelRelaySetup: vi.fn(settled),
+	enableRelay: vi.fn(settled),
+	currentFastSource: vi.fn<typeof PushApi.currentFastSource>(),
 	currentMode: vi.fn<typeof PushApi.currentMode>(),
 	deletePushToken: vi.fn(settled),
+	fastModeOptions: actualPush.fastModeOptions,
 	fcmServiceInstalled: vi.fn<typeof PushApi.fcmServiceInstalled>(),
+	forgetRelay: vi.fn(settled),
 	inFastMode: vi.fn<typeof PushApi.inFastMode>(),
+	maintainRelay: vi.fn<typeof PushApi.maintainRelay>(),
 	mintPushToken: vi.fn<typeof PushApi.mintPushToken>(),
 	notificationPermission: vi.fn<typeof PushApi.notificationPermission>(),
 	openNotificationSettings: vi.fn(settled),
 	openPushCategorySettings: vi.fn(settled),
-	pushAvailableHere: () =>
-		["android", "linux", "macos", "windows"].includes(currentPlatform()),
+	playServicesAvailable: vi.fn<typeof PushApi.playServicesAvailable>(),
+	pushAvailableHere: actualPush.pushAvailableHere,
 	pushCategories: vi.fn<typeof PushApi.pushCategories>(),
-	pushErrorReason: () => null,
+	pushServer: vi.fn<typeof PushApi.pushServer>(),
+	pushErrorReason: (error: unknown): PushErrorReason | null =>
+		error instanceof PushFailure ? error.reason : null,
+	registerRelay: vi.fn(settled),
+	relayStatus: vi.fn<typeof PushApi.relayStatus>(),
 	requestNotificationPermission:
 		vi.fn<typeof PushApi.requestNotificationPermission>(),
+	setFastSource: vi.fn(settled),
 	setMode: vi.fn(settled),
 	setNotificationsEnabled: vi.fn(settled),
 	setPushCategory: vi.fn(settled),
@@ -45,6 +81,7 @@ export const push = {
 	),
 	setNtfySettings: vi.fn(settled),
 	sendTestNtfy: vi.fn(settled),
+	unregisterRelay: vi.fn(settled),
 };
 
 export const account = {
@@ -77,6 +114,9 @@ export const addon = {
 	addonInstallerAvailable: vi.fn(() => true),
 	onAddonInstalled: ({ listener }: { listener: InstallListener }) => {
 		installListeners.add(listener);
+		return () => {
+			installListeners.delete(listener);
+		};
 	},
 };
 
@@ -85,9 +125,9 @@ export async function addonInstalled(): Promise<void> {
 }
 
 export const installedFromFdroid = vi.fn(() => false);
-export const currentPlatform = vi.fn<typeof Os.currentPlatform>();
 export const showErrorToast = vi.fn();
 export const openExternalLink = vi.fn();
+export const hintToast = vi.fn();
 
 export function categories(
 	...overrides: Partial<PushCategory>[]
@@ -105,15 +145,35 @@ export function inMode(mode: "slow" | "fast"): void {
 	push.inFastMode.mockResolvedValue(mode === "fast");
 }
 
+async function resetNotificationState(): Promise<void> {
+	const { notificationState } =
+		await import("#lib/push/notification-state.svelte.ts");
+	Object.assign(notificationState, {
+		phase: "idle",
+		enabling: null,
+		permissionPending: false,
+		addonDialog: null,
+		fastSource: null,
+		playServices: null,
+		pushServer: null,
+		relayConsentOpen: false,
+	});
+}
+
 export async function resetNotificationsPage(): Promise<void> {
 	vi.resetAllMocks();
 	stored.notificationsEnabled = true;
 	appLifecycle.active = true;
 	installListeners.clear();
-	currentPlatform.mockReturnValue("android");
+	runningOn("android");
 	installedFromFdroid.mockReturnValue(false);
 	addon.addonInstallerAvailable.mockReturnValue(true);
 	inMode("slow");
+	push.currentFastSource.mockResolvedValue("addon");
+	push.playServicesAvailable.mockResolvedValue(true);
+	push.pushServer.mockResolvedValue(PUSH_SERVER);
+	push.relayStatus.mockResolvedValue(UNPAIRED);
+	push.maintainRelay.mockResolvedValue(UNPAIRED);
 	push.fcmServiceInstalled.mockResolvedValue(true);
 	push.notificationPermission.mockResolvedValue({
 		granted: true,
@@ -125,16 +185,27 @@ export async function resetNotificationsPage(): Promise<void> {
 	});
 	push.mintPushToken.mockResolvedValue(token);
 	push.pushCategories.mockResolvedValue(categories());
+	push.getNtfySettings.mockResolvedValue({
+		enabled: false,
+		server: "https://ntfy.sh",
+		topic: "",
+	});
 	account.getPushSettings.mockResolvedValue({ tapPushNotification: true });
 	const { notificationCategories } =
 		await import("#lib/push/categories.svelte.ts");
-	const { dismissAddonDialog } = await import("#lib/push/delivery.svelte.ts");
 	const { reconcileNotifications } =
 		await import("#lib/push/notifications.svelte.ts");
 	notificationCategories.list = [];
+	await resetNotificationState();
 	await reconcileNotifications();
-	dismissAddonDialog();
 	vi.clearAllMocks();
+}
+
+export async function withFastSource(source: FastSource | null): Promise<void> {
+	push.currentFastSource.mockResolvedValue(source);
+	const { reconcileNotifications } =
+		await import("#lib/push/notifications.svelte.ts");
+	await reconcileNotifications();
 }
 
 export async function opened(page: typeof NotificationsPage) {
@@ -142,18 +213,28 @@ export async function opened(page: typeof NotificationsPage) {
 	await screen.findByRole("switch", { name: "Received taps" });
 	return {
 		master: screen.getByRole("switch", { name: "Enable notifications" }),
-		delivery: screen.getByRole("radiogroup", { name: "Delivery mode" }),
-		fast: screen.getByRole("radio", { name: /^Fast mode/ }),
-		slow: screen.getByRole("radio", { name: /^Slow mode/ }),
+		delivery: screen.getByRole("listbox", { name: "Delivery mode" }),
+		addon: screen.getByRole("option", { name: /^FCM service add-on/ }),
+		relay: screen.getByRole("option", {
+			name: /^push\.opengrind\.org \+ UnifiedPush/,
+		}),
+		slow: screen.getByRole("option", { name: /^Slow Mode/ }),
 		messages: screen.getByRole("switch", { name: "New messages" }),
 		taps: screen.getByRole("switch", { name: "Received taps" }),
 	};
 }
 
 export function checked(control: HTMLElement): string | null {
-	return control.getAttribute("aria-checked");
+	return control.getAttribute(
+		control.getAttribute("role") === "option"
+			? "aria-selected"
+			: "aria-checked",
+	);
 }
 
 export function disabled(control: HTMLElement): boolean {
-	return control.hasAttribute("disabled");
+	return (
+		control.matches(":disabled") ||
+		control.getAttribute("aria-disabled") === "true"
+	);
 }

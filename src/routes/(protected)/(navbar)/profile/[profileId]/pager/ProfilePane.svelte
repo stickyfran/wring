@@ -10,13 +10,17 @@
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import NotFound from "#lib/components/feedback/NotFound.svelte";
+	import PageTitle from "#lib/components/shared/PageTitle.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
+	import { t } from "#lib/i18n/index.ts";
+	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import type { RenderedGridProfile } from "#lib/grid/grid.ts";
 	import BlockedProfile from "../BlockedProfile.svelte";
 	import ProfileBottomNavBar from "../bottom-nav/ProfileBottomNavBar.svelte";
 	import FavoriteNoteButton from "../favorite-note/FavoriteNoteButton.svelte";
 	import HiddenProfile from "../HiddenProfile.svelte";
+	import { holdsStillHere, holdsStillOnPull } from "../hold-still-on-pull";
 	import ImageCarousel from "../ImageCarousel.svelte";
 	import type { ProfileState } from "../profile-state.svelte";
 	import ProfileBody from "../ProfileBody.svelte";
@@ -39,6 +43,8 @@
 		heroHash: string | null;
 	} = $props();
 
+	const holdsStill = holdsStillHere();
+
 	let scroller = $state<HTMLElement | null>(null);
 
 	const error = $derived(profileState.error);
@@ -53,6 +59,7 @@
 	const scrollerHooks = $derived(
 		active ? { "data-slot": "profile-scroller" } : { tabindex: -1 },
 	);
+	const showsBottomBar = $derived(profile !== null && !ourProfile);
 	const medias = $derived(
 		profile?.medias ??
 			(heroHash === null || isUnviewableProfileError(error)
@@ -70,8 +77,17 @@
 			(row === null || isUnviewableProfileError(error)) &&
 			(!isBlockedByPeer || (profile === null && medias.length === 0)),
 	);
+	const titleName = $derived.by(() => {
+		if (showsErrorScreen) return null;
+		return profile === null
+			? (row?.displayName ?? null)
+			: profile.displayName;
+	});
 </script>
 
+{#if active}
+	<PageTitle page={titleName ?? t("profile.page.title")} />
+{/if}
 <section
 	data-slot="profile-pane"
 	aria-hidden={active ? undefined : "true"}
@@ -82,7 +98,8 @@
 	{#if showsErrorScreen}
 		<main
 			inert={!active}
-			class="flex size-full overflow-y-auto pb-(--nav-height)"
+			tabindex="-1"
+			class="flex size-full overflow-y-auto pb-(--nav-height) outline-none"
 		>
 			{#if error instanceof BlockedProfileError}
 				<BlockedProfile
@@ -111,6 +128,7 @@
 			<DataRefreshControl
 				container={scroller}
 				updating={profileState.refreshing}
+				failed={profileState.refreshFailed}
 				position="top"
 				onrefresh={() => profileState.refresh()}
 			/>
@@ -118,37 +136,61 @@
 		<div
 			bind:this={scroller}
 			{...scrollerHooks}
-			class="h-full overflow-x-hidden overflow-y-auto overscroll-contain overscroll-x-auto"
+			class={[
+				"@container h-full overflow-x-hidden overflow-y-auto overscroll-contain overscroll-x-auto",
+				{
+					"[scrollbar-gutter:stable]": holdsStill,
+					"scroll-pb-nav-clear-above-safe-area": !showsBottomBar,
+					"scroll-pb-profile-bar-clear": showsBottomBar,
+				},
+			]}
+			{@attach active && scrollsToTopOnStatusBarTap}
 		>
 			<main
 				inert={!active}
+				tabindex="-1"
 				data-refresh-content
-				class="relative mx-auto min-h-overscrollable w-full max-w-200"
+				class="relative mx-auto min-h-overscrollable w-full max-w-200 outline-none"
 			>
 				{#if error && isUnviewableProfileError(error)}
 					<div
 						class="border-b border-destructive/20 bg-destructive/10 px-4 py-2 text-center text-xs font-semibold text-destructive"
 					>
-						This user blocked you or profile is unavailable. Showing saved details.
+						This user blocked you or profile is unavailable. Showing
+						saved details.
 					</div>
 				{/if}
-				{#if profile || medias.length > 0}
-					<ImageCarousel
-						{medias}
-						profileId={profile?.profileId ?? row?.id}
-						{ourProfile}
-						onreply={profile && !ourProfile && active
-							? (reply) => {
-									if (active && !leaving)
-										void profileState.replyToPhoto(reply);
-								}
-							: undefined}
-					/>
-				{:else}
-					<Skeleton
-						class="aspect-3/4 h-auto max-h-photo w-full rounded-none"
-					/>
-				{/if}
+				<div
+					data-slot="profile-photo-row"
+					class={[
+						"relative",
+						{
+							"before:absolute before:inset-x-[calc(50%-50cqw)] before:inset-y-0":
+								holdsStill,
+						},
+					]}
+					{@attach holdsStillOnPull}
+				>
+					{#if profile || medias.length > 0}
+						<ImageCarousel
+							{medias}
+							profileId={profile?.profileId ?? row?.id}
+							own={ourProfile}
+							onreply={profile && !ourProfile && active
+								? (reply) => {
+										if (active && !leaving)
+											void profileState.replyToPhoto(
+												reply,
+											);
+									}
+								: undefined}
+						/>
+					{:else}
+						<Skeleton
+							class="aspect-3/4 h-auto max-h-photo w-full rounded-none"
+						/>
+					{/if}
+				</div>
 				{#if profile?.isFavorite && profileState.note && !ourProfile}
 					<FavoriteNoteButton
 						profileId={profile.profileId}
@@ -174,7 +216,7 @@
 							<Button
 								variant="secondary"
 								size="icon-lg"
-								aria-label="Retry"
+								aria-label={t("common.actions.retry")}
 								onclick={() => profileState.retry()}
 							>
 								<ArrowClockwiseIcon weight="bold" />
