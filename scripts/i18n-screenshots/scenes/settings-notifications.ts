@@ -1,13 +1,15 @@
 import type { Page } from "@playwright/test";
 
 import { animationsFinished } from "../../../e2e/support/app";
-
+import type { HelperState } from "../../../src/lib/push/helper";
+import { showsLoading } from "../settle";
 import {
 	type NativeOverride,
 	type NativeOverrides,
 	overrideNative,
 } from "../stubs";
 import type { Scene } from ".";
+import { ALERT, emitEvent } from "./drive";
 import { press } from "./press";
 import { addingToast, holdToast, waitForNewToast } from "./toast";
 import { visit } from "./visit";
@@ -19,14 +21,8 @@ const CATEGORIES = [
 	{ category: "taps", enabled: true, systemBlocked: false },
 ];
 const ONBOARDED = { onboardingComplete: true };
-const UNPAIRED = {
-	paired: false,
-	broken: null,
-	stopped: null,
-	alarmRaisedAt: null,
-};
+const UNPAIRED = { paired: false, broken: null, stopped: null };
 const PAIRED = { ...UNPAIRED, paired: true };
-const ALARM_RAISED_AT = 1_795_176_000;
 const RELAY_SETUP_FAILURES = [
 	["relayNoDistributor", "relay-no-distributor"],
 	["relayActionRequired", "relay-action-required"],
@@ -38,7 +34,13 @@ const RELAY_SETUP_FAILURES = [
 ] as const;
 const PUSH_SERVER = {
 	host: "push.opengrind.org",
+	official: true,
 	privacyPolicy: "https://opengrind.org/privacy#push-opengrind-org",
+};
+const SELF_HOSTED_SERVER = {
+	host: "push.example.net",
+	official: false,
+	privacyPolicy: null,
 };
 
 function pushRejection(reason: string): NativeOverride {
@@ -103,10 +105,14 @@ function relayConsent(page: Page) {
 	return page.getByRole("dialog", { name: "Turn on notifications?" });
 }
 
-async function askRelayConsent(page: Page): Promise<void> {
-	await press(
-		page.getByRole("option", { name: "push.opengrind.org + UnifiedPush" }),
-	);
+async function askRelayConsent({
+	page,
+	host = PUSH_SERVER.host,
+}: {
+	page: Page;
+	host?: string;
+}): Promise<void> {
+	await press(page.getByRole("option", { name: `${host} + UnifiedPush` }));
 	await relayConsent(page).waitFor();
 	await animationsFinished(relayConsent(page));
 }
@@ -169,32 +175,29 @@ export const relayConsentSheet: Scene = {
 			screen: "settings/notifications",
 			drive: async (page) => {
 				await enableAndroidNotifications(page);
-				await askRelayConsent(page);
+				await askRelayConsent({ page });
 			},
 		},
 	],
 };
 
-export const relayConsentAfterAlarm: Scene = {
+export const relayConsentSheetSelfHosted: Scene = {
 	platform: "phone",
-	native: {
-		...ANDROID_PUSH,
-		push_relay_status: {
-			answer: { ...UNPAIRED, alarmRaisedAt: ALARM_RAISED_AT },
-		},
-	},
+	native: { ...ANDROID_PUSH, push_server: { answer: SELF_HOSTED_SERVER } },
 	preferences: ONBOARDED,
 	views: [
 		{
-			id: "settings/notifications/relay-consent-alarm",
-			screen: "settings/notifications",
+			id: "settings/notifications/self-hosted",
 			drive: async (page) => {
 				await enableAndroidNotifications(page);
-				await askRelayConsent(page);
-				await relayConsent(page)
-					.getByText(/security alarm/)
-					.waitFor();
+				await page.getByText("Not available in Slow Mode").waitFor();
 			},
+		},
+		{
+			id: "settings/notifications/relay-consent-self-hosted",
+			screen: "settings/notifications/self-hosted",
+			drive: (page) =>
+				askRelayConsent({ page, host: SELF_HOSTED_SERVER.host }),
 		},
 	],
 };
@@ -217,7 +220,7 @@ export const relaySetupFailures: Scene = {
 			survivesLocaleSwitch: false,
 			drive: async (page) => {
 				await enableAndroidNotifications(page);
-				await askRelayConsent(page);
+				await askRelayConsent({ page });
 				await failRelaySetup(page);
 			},
 		},
@@ -316,6 +319,30 @@ export const relayOutdated: Scene = {
 	],
 };
 
+export const relayServerChanged: Scene = {
+	platform: "phone",
+	native: {
+		...ANDROID_PUSH,
+		push_relay_maintain: {
+			answer: { ...UNPAIRED, stopped: "server-changed" },
+		},
+	},
+	preferences: { ...ONBOARDED, notificationsEnabled: true },
+	views: [
+		{
+			id: "settings/notifications/relay-server-changed",
+			screen: "settings/notifications",
+			survivesLocaleSwitch: false,
+			drive: async (page) => {
+				await addingToast({
+					page,
+					action: () => openNotifications(page),
+				});
+			},
+		},
+	],
+};
+
 export const notificationCategoryFailure: Scene = {
 	platform: "desktop",
 	native: { ...DESKTOP_PUSH, push_set_category: pushRejection("failed") },
@@ -361,6 +388,140 @@ export const iosNotifications: Scene = {
 					path: NOTIFICATIONS_PATH,
 					ready: page.getByText(/supported on this platform/),
 				}),
+		},
+	],
+};
+
+function visitHelperFastMode(page: Page): Promise<void> {
+	return visit({
+		page,
+		path: NOTIFICATIONS_PATH,
+		ready: page.getByText(/Fast Mode/),
+	});
+}
+
+function helperFastMode({
+	state,
+	id,
+	loading = false,
+}: {
+	state: HelperState;
+	id: string;
+	loading?: boolean;
+}): Scene {
+	return {
+		platform: "phone",
+		shim: "ios",
+		native: { push_helper_state: { answer: { state } } },
+		views: [
+			{
+				id,
+				drive: (page) => {
+					if (loading) showsLoading(page);
+					return visitHelperFastMode(page);
+				},
+			},
+		],
+	};
+}
+
+export const helperFastModeStates: Scene[] = [
+	helperFastMode({
+		state: "notInstalled",
+		id: "settings/notifications/helper-not-installed",
+	}),
+	helperFastMode({
+		state: "unavailable",
+		id: "settings/notifications/helper-unavailable",
+	}),
+	helperFastMode({ state: "off", id: "settings/notifications/helper-off" }),
+	helperFastMode({
+		state: "pairing",
+		id: "settings/notifications/helper-pairing",
+		loading: true,
+	}),
+	helperFastMode({
+		state: "paired",
+		id: "settings/notifications/helper-paired",
+	}),
+	helperFastMode({
+		state: "pairAgain",
+		id: "settings/notifications/helper-pair-again",
+	}),
+	helperFastMode({
+		state: "missing",
+		id: "settings/notifications/helper-missing",
+	}),
+];
+
+function helperFastModeNotice({
+	state,
+	event,
+	id,
+}: {
+	state: HelperState;
+	event: string;
+	id: string;
+}): Scene {
+	return {
+		platform: "phone",
+		shim: "ios",
+		native: { push_helper_state: { answer: { state } } },
+		views: [
+			{ id, drive: visitHelperFastMode },
+			{
+				id: `${id}/toast`,
+				screen: id,
+				survivesLocaleSwitch: false,
+				drive: (page) =>
+					addingToast({
+						page,
+						action: () => emitEvent({ page, event, payload: null }),
+					}),
+			},
+		],
+	};
+}
+
+export const helperFastModeNotices: Scene[] = [
+	helperFastModeNotice({
+		state: "stopped",
+		event: "push-helper-stopped",
+		id: "settings/notifications/helper-stopped",
+	}),
+	helperFastModeNotice({
+		state: "outdated",
+		event: "push-helper-outdated",
+		id: "settings/notifications/helper-outdated",
+	}),
+	helperFastModeNotice({
+		state: "damaged",
+		event: "push-helper-damaged",
+		id: "settings/notifications/helper-damaged",
+	}),
+];
+
+export const helperMissingToast: Scene = {
+	platform: "phone",
+	shim: "ios",
+	native: { push_helper_state: { answer: { state: "stopped" } } },
+	views: [
+		{
+			id: "settings/notifications/helper-missing/toast",
+			screen: "settings/notifications/helper-stopped",
+			survivesLocaleSwitch: false,
+			drive: async (page) => {
+				await visitHelperFastMode(page);
+				await addingToast({
+					page,
+					action: () =>
+						emitEvent({
+							page,
+							event: "push-helper-missing",
+							payload: null,
+						}),
+				});
+			},
 		},
 	],
 };

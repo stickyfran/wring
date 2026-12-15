@@ -94,6 +94,7 @@ describe("the push server commands", () => {
 	it("reads the host and privacy policy of the server the app is built for", async () => {
 		const server = {
 			host: "push.opengrind.org",
+			official: true,
 			privacyPolicy: "https://opengrind.org/privacy#push-opengrind-org",
 		};
 		invoke.mockResolvedValue(server);
@@ -103,8 +104,24 @@ describe("the push server commands", () => {
 		expect(invoke).toHaveBeenCalledWith("push_server");
 	});
 
+	it("reads a self-hosted server without a privacy policy", async () => {
+		const server = {
+			host: "push.example.net",
+			official: false,
+			privacyPolicy: null,
+		};
+		invoke.mockResolvedValue(server);
+		const module = await freshModule();
+
+		expect(await module.pushServer()).toEqual(server);
+	});
+
 	it("refuses a server answer without a host", async () => {
-		invoke.mockResolvedValue({ host: "", privacyPolicy: "x" });
+		invoke.mockResolvedValue({
+			host: "",
+			official: true,
+			privacyPolicy: "x",
+		});
 		const module = await freshModule();
 
 		await expect(module.pushServer()).rejects.toThrow();
@@ -117,31 +134,17 @@ describe("the push server commands", () => {
 			paired: false,
 			broken: null,
 			stopped: null,
-			alarmRaisedAt: null,
 		});
 		invoke.mockResolvedValue({ paired: true, broken: "endpoint-changed" });
 		expect(await module.relayStatus()).toEqual({
 			paired: true,
 			broken: "endpoint-changed",
 			stopped: null,
-			alarmRaisedAt: null,
 		});
 		expect(invoke).toHaveBeenCalledWith("push_relay_status");
 	});
 
-	it("reads when the server last raised a security alarm", async () => {
-		invoke.mockResolvedValue({
-			paired: false,
-			broken: null,
-			stopped: null,
-			alarmRaisedAt: 1_793_000_000,
-		});
-		const module = await freshModule();
-
-		expect((await module.relayStatus()).alarmRaisedAt).toBe(1_793_000_000);
-	});
-
-	it.each(["unverified", "outdated", "alarm"] as const)(
+	it.each(["unverified", "outdated"] as const)(
 		"maintains the pairing through Android and reads why it stopped (%s)",
 		async (stopped) => {
 			invoke.mockResolvedValue({
@@ -155,7 +158,6 @@ describe("the push server commands", () => {
 				paired: false,
 				broken: "record-gone",
 				stopped,
-				alarmRaisedAt: null,
 			});
 			expect(invoke).toHaveBeenCalledWith("push_relay_maintain");
 		},
@@ -187,7 +189,7 @@ describe("the Fast Mode sources each platform offers", () => {
 		expect(module.fastModeOptions()).toEqual(["addon", "relay"]);
 	});
 
-	it.each(["ios", "linux", "macos", "windows"] as const)(
+	it.each(["linux", "macos", "windows"] as const)(
 		"offers none on %s for now",
 		async (platform) => {
 			runningOn(platform);
@@ -196,4 +198,54 @@ describe("the Fast Mode sources each platform offers", () => {
 			expect(module.fastModeOptions()).toEqual([]);
 		},
 	);
+
+	it("offers Open Grind's server on an iOS build that delivers directly", async () => {
+		runningOn("ios");
+		invoke.mockResolvedValue("direct");
+		const module = await freshModule();
+		await (await import("./ios-delivery.svelte")).hydrateIosDelivery();
+
+		expect(invoke).toHaveBeenCalledWith("push_ios_delivery");
+		expect(module.fastModeOptions()).toEqual(["relay"]);
+		expect(module.pushAvailableHere()).toBe(true);
+	});
+
+	it.each([
+		["helper", true],
+		["direct", false],
+		[null, false],
+		["sideways", false],
+	])(
+		"watches for taps in the helper on an iOS build whose delivery is %s: %s",
+		async (answer, watches) => {
+			runningOn("ios");
+			invoke.mockResolvedValue(answer);
+			await freshModule();
+			const iosDelivery = await import("./ios-delivery.svelte");
+			await iosDelivery.hydrateIosDelivery();
+
+			expect(iosDelivery.deliversThroughHelperOnIos()).toBe(watches);
+		},
+	);
+
+	it.each(["helper", null, "sideways"])(
+		"offers nothing on an iOS build whose delivery is %s",
+		async (answer) => {
+			runningOn("ios");
+			invoke.mockResolvedValue(answer);
+			const module = await freshModule();
+			await (await import("./ios-delivery.svelte")).hydrateIosDelivery();
+
+			expect(module.fastModeOptions()).toEqual([]);
+			expect(module.pushAvailableHere()).toBe(false);
+		},
+	);
+
+	it("never asks for an iOS delivery off iOS", async () => {
+		const module = await freshModule();
+		await (await import("./ios-delivery.svelte")).hydrateIosDelivery();
+
+		expect(invoke).not.toHaveBeenCalledWith("push_ios_delivery");
+		expect(module.fastModeOptions()).toEqual(["addon", "relay"]);
+	});
 });

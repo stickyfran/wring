@@ -95,6 +95,15 @@ On macOS wry runs its drag code even when the app disables its drag-drop handler
 
 Not a backport: wry 0.57.0 still has both. **Keep it.**
 
+wry answers a page's `getUserMedia` by granting it on Apple and by asking for the app's own permission on Android, so declaring the microphone for voice messages would hand it to page JavaScript and to the external sign-in pages. Windows and Linux refuse in `src/voice/page_microphone.rs`.
+
+| File                                          | Change                                                             |
+| --------------------------------------------- | ------------------------------------------------------------------ |
+| `android/kotlin/RustWebChromeClient.kt`       | Deny a request for the microphone or the camera without prompting. |
+| `wkwebview/class/wry_web_view_ui_delegate.rs` | Deny instead of granting.                                          |
+
+Not upstreamable: other apps want the grant. **Keep it.**
+
 ## tauri-codegen
 
 Embedded assets and CSP hashes are emitted in hash-map and `readdir` order. The patch sorts both.
@@ -168,3 +177,23 @@ On iOS tao never reports a dropped window as destroyed, so Tauri keeps its label
 | `Cargo.toml`                      | Allow warnings, since a path dependency gets no `--cap-lints allow`.            |
 
 Not a backport: tao 0.37 still drops iOS windows silently. **Keep it.**
+
+tao's iOS app delegate has no remote notification methods, so APNs tokens and background pushes never reach the app. UIKit can cache which delegate methods exist, so they are added when the class is registered, not at runtime.
+
+| File                                           | Change                                                                                                                                                          |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/platform_impl/ios/view.rs`                | Register the token, registration failure and background push methods on the app delegate.                                                                       |
+| `src/platform_impl/ios/remote_notification.rs` | Forward them to the handler the app sets. Until it is set, keep the latest token or failure and hold background pushes, finishing each with no data after 25 s. |
+| `src/platform/ios.rs`                          | `RemoteNotification` and `set_remote_notification_handler`.                                                                                                     |
+
+Not a backport. **Keep it.**
+
+In scene mode tao drops the URLs that open the app on a cold start, and it gives the running app only a parsed `url::Url`. The app reads `opengrind://` links exactly as they were sent.
+
+| File                                | Change                                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `src/platform_impl/ios/scene.rs`    | Pass `connectionOptions.URLContexts` and `scene:openURLContexts:` on, next to tao's own `Opened` event. |
+| `src/platform_impl/ios/open_url.rs` | Hand each `absoluteString` to the handler the app sets, and queue the URLs that arrive before it.      |
+| `src/platform/ios.rs`               | `set_open_url_handler`.                                                                                |
+
+Not a backport. **Keep it.**

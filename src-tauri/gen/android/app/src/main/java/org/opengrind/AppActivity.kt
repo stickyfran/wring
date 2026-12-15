@@ -27,6 +27,7 @@ import org.opengrind.disguise.Disguise
 import org.opengrind.language.NativeLanguage
 import org.opengrind.push.AppForeground
 import org.opengrind.push.PushNotifier
+import org.opengrind.voice.VoiceScreen
 
 class AppActivity : TauriActivity() {
 	private data class WebInsets(
@@ -46,6 +47,11 @@ class AppActivity : TauriActivity() {
 	private var pendingWebViewWarning: WebViewSupport.Status? = null
 	private var shownWebViewWarning = false
 	private val hoverRepair = WebViewHoverRepair(context = this, webView = { webViewRef })
+	private val talkBack by lazy {
+		TalkBackWatch(context = this) { running ->
+			webViewRef?.evaluateJavascript("window.__AndroidOnTalkBackChange?.($running)", null)
+		}
+	}
 
 	override val handleBackNavigation = false
 
@@ -237,6 +243,7 @@ class AppActivity : TauriActivity() {
 		).takeIf { it.disposition == WebViewSupport.Disposition.WARNING }
 		if (isRelaunch(savedInstanceState)) intent.removeExtra(PushNotifier.EXTRA_DEEPLINK)
 		super.onCreate(savedInstanceState)
+		VoiceScreen.onCreate(this)
 		Disguise.ensureLauncherEntry(this)
 		AppForeground.catchUpPollingOnLeave(this)
 
@@ -283,6 +290,25 @@ class AppActivity : TauriActivity() {
 			ViewCompat.onApplyWindowInsets(view, insets)
 		}
 	}
+	override fun onStart() {
+		super.onStart()
+		VoiceScreen.onStart(this)
+	}
+
+	override fun onStop() {
+		VoiceScreen.onStop(this)
+		super.onStop()
+	}
+
+	override fun onDestroy() {
+		talkBack.stop()
+		super.onDestroy()
+	}
+
+	override fun onNewIntent(intent: Intent) {
+		setIntent(intent)
+		super.onNewIntent(intent)
+	}
 
 	override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
 		hoverRepair.observe(event)
@@ -313,6 +339,8 @@ class AppActivity : TauriActivity() {
 		webView.setDownloadListener { url, _, _, _, _ ->
 			DownloadInterface().download(url, null)
 		}
+		webView.addJavascriptInterface(talkBack, "__AndroidTalkBack")
+		talkBack.start()
 		// Registered here, not in onCreate: Tauri's AppPlugin adds its own back
 		// callback while the plugins load, and only the last one added gets the
 		// gesture progress. Move this earlier and the progress stops arriving.

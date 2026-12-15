@@ -39,7 +39,8 @@
 		{@render icon()}
 	</Item.Media>
 	<Item.Content class="min-w-0">
-		<Item.Title class="inline-block max-w-full truncate">{label}</Item.Title
+		<Item.Title class="line-clamp-none text-start whitespace-normal"
+			>{label}</Item.Title
 		>
 	</Item.Content>
 	<Item.Actions>
@@ -60,7 +61,7 @@
 			<Link
 				href={destination}
 				{...props}
-				class={["truncate", props.class, "flex-nowrap!"]}
+				class={[props.class, "flex-nowrap!"]}
 			>
 				{@render content()}
 			</Link>
@@ -75,11 +76,12 @@
 	})}
 		<Button
 			variant={link.variant}
+			class="h-auto min-h-9 py-1.5 whitespace-normal"
 			href={link.destination}
 			target="_blank"
 			rel="nofollow noreferrer noopener"
 		>
-			<span class="inline-block w-full truncate text-center">
+			<span class="inline-block w-full text-center text-balance">
 				{link.label}
 			</span>
 		</Button>

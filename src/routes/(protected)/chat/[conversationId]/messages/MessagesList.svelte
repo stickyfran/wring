@@ -27,7 +27,8 @@
 
 	let { seenMessageIds }: { seenMessageIds: Set<string> } = $props();
 
-	const MESSAGE_CELL = "a[href], button";
+	const MESSAGE_CELL =
+		'a[href], button, [role="slider"]:not([aria-disabled="true"])';
 
 	let reportOpen = $state(false);
 	let reportProfileId = $state<number | null>(null);
@@ -164,6 +165,7 @@
 				: null}
 		<Message
 			{message}
+			senderName={conversationState.profile?.name ?? null}
 			rovingItem={roving.item(message.messageId)}
 			{isOut}
 			{indexInStack}
@@ -207,6 +209,7 @@
 			onUnsend={isOut && delivered && !message.unsent
 				? () => void requestUnsend(message.messageId)
 				: undefined}
+			onRetry={conversationState.resendable(message.messageId)}
 			onCopyError={message.status === "error"
 				? () => void promptCopyError(message.sendError).catch(() => {})
 				: undefined}

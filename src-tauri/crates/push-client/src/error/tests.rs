@@ -2,8 +2,11 @@ use std::time::Duration;
 
 use http::StatusCode;
 
+use relay_protocol::Stop;
+
 use super::{
-	classify, Conflict, PushError, RequestFault, Transient, VerificationFailure,
+	classify, Claim, Conflict, GateFailure, PushError, RequestFault, Transient,
+	VerificationFailure,
 };
 
 fn status(code: u16) -> StatusCode {
@@ -127,7 +130,7 @@ fn no_server_answer_is_ever_a_verification_failure() {
 		let Ok(code) = StatusCode::from_u16(code) else {
 			continue;
 		};
-		for body in ["", "{}", r#"{"error":"alarm"}"#, "<html>"] {
+		for body in ["", "{}", r#"{"error":"unverified"}"#, "<html>"] {
 			assert!(
 				!matches!(
 					classify(code, body.as_bytes(), None),
@@ -152,7 +155,82 @@ fn errors_carry_no_server_text() {
 		assert!(!shown.contains("up.example"), "{shown}");
 	}
 	assert_eq!(
-		PushError::from(VerificationFailure::Alarm).to_string(),
-		"Verification(Alarm)"
+		PushError::from(VerificationFailure::KeysMismatch).to_string(),
+		"Verification(KeysMismatch)"
 	);
+}
+
+#[test]
+fn a_verification_failure_at_any_call_fires_the_kill_switch_and_an_unapproved_image_the_update_prompt(
+) {
+	for failure in [
+		VerificationFailure::Claim(Claim::ImageDigest),
+		VerificationFailure::KeysBinding,
+		VerificationFailure::KeysMismatch,
+	] {
+		assert_eq!(
+			PushError::Verification(failure).stop(),
+			Some(Stop::Unverified)
+		);
+	}
+	let outdated =
+		PushError::Verification(VerificationFailure::DigestNotAllowed);
+	assert_eq!(outdated.stop(), Some(Stop::Outdated));
+	assert!(outdated.stop().is_some_and(Stop::prompts_update));
+	for answer in [
+		PushError::Transient(Transient::Network),
+		PushError::Transient(Transient::Gate(GateFailure::Signature)),
+		PushError::Gone,
+		PushError::CredentialRejected,
+		PushError::DestinationRejected,
+		PushError::Request(RequestFault::Malformed),
+		PushError::Conflict(Conflict::Exists),
+	] {
+		assert_eq!(answer.stop(), None, "{answer:?}");
+	}
+}
+
+#[test]
+fn no_transient_failure_or_attestation_gate_failure_asks_for_the_kill_switch() {
+	let gate_failures = [
+		GateFailure::Malformed,
+		GateFailure::Algorithm,
+		GateFailure::CertificateChain,
+		GateFailure::AttestationRoot,
+		GateFailure::Signature,
+		GateFailure::Expired,
+		GateFailure::NotYetValid,
+		GateFailure::IssuedAt,
+		GateFailure::BeforeFloor,
+		GateFailure::Audience,
+		GateFailure::ProjectId,
+		GateFailure::TlsBinding,
+	];
+	let transients = [
+		Transient::Network,
+		Transient::Timeout,
+		Transient::Tls,
+		Transient::RateLimited { retry_after: None },
+		Transient::RateLimited {
+			retry_after: Some(Duration::from_secs(30)),
+		},
+		Transient::Unavailable { retry_after: None },
+		Transient::ServerError { status: 502 },
+		Transient::UnexpectedStatus { status: 418 },
+		Transient::MalformedResponse,
+	]
+	.into_iter()
+	.chain(gate_failures.map(Transient::Gate));
+	for transient in transients {
+		assert_eq!(
+			PushError::Transient(transient).stop(),
+			None,
+			"{transient:?}"
+		);
+	}
+}
+
+#[test]
+fn a_server_without_stable_pauses_without_asking_for_the_kill_switch() {
+	assert_eq!(PushError::Paused.stop(), None);
 }

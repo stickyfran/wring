@@ -1,11 +1,21 @@
 #[cfg(target_os = "android")]
 mod android;
 mod announcement;
+pub mod delivery;
 #[cfg(desktop)]
 mod desktop;
+#[cfg(any(target_os = "ios", test))]
+pub(crate) mod direct;
 mod error;
+pub mod helper;
+#[cfg(target_os = "ios")]
+pub mod ios;
+#[cfg(target_os = "ios")]
+mod ios_backend;
 #[cfg(test)]
 mod pins;
+#[cfg(any(target_os = "ios", test))]
+mod taps;
 #[cfg(target_os = "ios")]
 mod unsupported;
 
@@ -17,16 +27,38 @@ pub use backend::plugin;
 use desktop as backend;
 pub use error::PushError;
 #[cfg(target_os = "ios")]
-use unsupported as backend;
+use ios_backend as backend;
 
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use tauri::AppHandle;
+use tauri::{AppHandle, Runtime};
 
 use crate::error::AppError;
 use crate::push_server::{links, PushServerLinks, PUSH_SERVER};
 use crate::state::AppState;
+
+pub async fn release_account<R: Runtime>(
+	app: &tauri::AppHandle<R>,
+	ended: Option<&str>,
+	deadline: tokio::time::Instant,
+) -> helper::AccountRelease {
+	#[cfg(target_os = "ios")]
+	if let Some(app) = (app as &dyn std::any::Any).downcast_ref::<AppHandle>() {
+		direct::release_account(app, ended, deadline).await;
+	}
+	helper::release_account(app, ended, deadline).await
+}
+
+#[cfg(test)]
+static GRINDR_LANE_USERS: tokio::sync::Mutex<()> =
+	tokio::sync::Mutex::const_new(());
+
+#[cfg(test)]
+pub(crate) async fn alone_in_the_grindr_lane(
+) -> tokio::sync::MutexGuard<'static, ()> {
+	GRINDR_LANE_USERS.lock().await
+}
 
 const MINT_ATTEMPTS: usize = 3;
 const MINT_RETRY: Duration = Duration::from_secs(2);
@@ -153,12 +185,13 @@ impl RelayBreak {
 pub enum RelayStop {
 	Unverified,
 	Outdated,
-	Alarm,
+	ServerChanged,
 }
 
 #[cfg(test)]
 impl RelayStop {
-	pub const ALL: [Self; 3] = [Self::Unverified, Self::Outdated, Self::Alarm];
+	pub const ALL: [Self; 3] =
+		[Self::Unverified, Self::Outdated, Self::ServerChanged];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -168,8 +201,27 @@ pub struct RelayStatus {
 	pub broken: Option<RelayBreak>,
 	#[serde(default)]
 	pub stopped: Option<RelayStop>,
-	#[serde(default)]
-	pub alarm_raised_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RelaySetupStage {
+	CheckingServer,
+	WaitingForDistributor,
+	SendingProof,
+	WaitingForProof,
+	WaitingForToken,
+}
+
+#[cfg(test)]
+impl RelaySetupStage {
+	pub const ALL: [Self; 5] = [
+		Self::CheckingServer,
+		Self::WaitingForDistributor,
+		Self::SendingProof,
+		Self::WaitingForProof,
+		Self::WaitingForToken,
+	];
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -177,6 +229,7 @@ pub struct RelayStatus {
 pub struct PushSignal {
 	pub deeplink_pending: bool,
 	pub token_changed: bool,
+	pub setup_stage: Option<RelaySetupStage>,
 }
 
 #[tauri::command]
@@ -276,6 +329,14 @@ pub async fn push_set_fast_source(
 #[tauri::command]
 pub async fn push_play_services(app: AppHandle) -> Result<bool, AppError> {
 	Ok(backend::play_services(&app).await?)
+}
+
+#[tauri::command]
+pub fn push_ios_delivery() -> Option<delivery::IosDelivery> {
+	#[cfg(target_os = "ios")]
+	return delivery::this_build();
+	#[cfg(any(target_os = "android", desktop))]
+	return None;
 }
 
 #[tauri::command]
@@ -543,49 +604,27 @@ mod tests {
 				paired: true,
 				broken: None,
 				stopped: None,
-				alarm_raised_at: None,
 			}
 		);
 		for (wire, stopped) in [
 			("unverified", RelayStop::Unverified),
 			("outdated", RelayStop::Outdated),
-			("alarm", RelayStop::Alarm),
+			("server-changed", RelayStop::ServerChanged),
 		] {
 			assert_eq!(
 				serde_json::from_value::<RelayStatus>(serde_json::json!({
 					"paired": false,
 					"broken": "endpoint-changed",
 					"stopped": wire,
-					"alarmRaisedAt": 1_793_000_000,
 				}))
 				.unwrap(),
 				RelayStatus {
 					paired: false,
 					broken: Some(RelayBreak::EndpointChanged),
 					stopped: Some(stopped),
-					alarm_raised_at: Some(1_793_000_000),
 				}
 			);
 		}
-	}
-
-	#[test]
-	fn the_frontend_reads_the_alarm_time_by_its_camel_case_name() {
-		let status = RelayStatus {
-			paired: false,
-			broken: None,
-			stopped: None,
-			alarm_raised_at: Some(1_793_000_000),
-		};
-		assert_eq!(
-			serde_json::to_value(status).unwrap(),
-			serde_json::json!({
-				"paired": false,
-				"broken": null,
-				"stopped": null,
-				"alarmRaisedAt": 1_793_000_000,
-			})
-		);
 	}
 
 	#[test]

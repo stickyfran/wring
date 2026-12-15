@@ -71,7 +71,6 @@ import {
 	replyPreview,
 	uploadFailure,
 	uploadRefusals,
-	voiceMessage,
 } from "./chat-composer";
 import {
 	conversationRefreshFailures,
@@ -114,6 +113,13 @@ import {
 	stickerLoadFailures,
 	stickers,
 } from "./chat-stickers";
+import {
+	voiceEndings,
+	voiceHolding,
+	voiceLocked,
+	voiceRefusals,
+	voiceSendFailure,
+} from "./chat-voice";
 import { commandCenter, locationCopy } from "./command-center";
 import {
 	autoLocation,
@@ -251,13 +257,17 @@ import {
 } from "./settings-discreet";
 import {
 	androidNotifications,
+	helperFastModeNotices,
+	helperFastModeStates,
+	helperMissingToast,
 	iosNotifications,
 	macosNotifications,
 	notificationCategoryFailure,
 	notificationsWithoutPlayServices,
-	relayConsentAfterAlarm,
 	relayConsentSheet,
+	relayConsentSheetSelfHosted,
 	relayOutdated,
+	relayServerChanged,
 	relaySetupFailures,
 	relayStopped,
 	relayUnverified,
@@ -422,7 +432,11 @@ export const scenes: Scene[] = [
 	mediaReplies,
 	photoReplyOpenFailure,
 	replyPreview,
-	voiceMessage,
+	voiceLocked,
+	voiceHolding,
+	...voiceRefusals,
+	...voiceEndings,
+	voiceSendFailure,
 	attachmentTabs,
 	locationSharing,
 	emptyAttachments,
@@ -496,14 +510,18 @@ export const scenes: Scene[] = [
 	androidNotifications,
 	notificationsWithoutPlayServices,
 	relayConsentSheet,
-	relayConsentAfterAlarm,
+	relayConsentSheetSelfHosted,
 	relaySetupFailures,
 	relayStopped,
 	relayUnverified,
 	relayOutdated,
+	relayServerChanged,
 	notificationCategoryFailure,
 	macosNotifications,
 	iosNotifications,
+	...helperFastModeStates,
+	...helperFastModeNotices,
+	helperMissingToast,
 	credits,
 	creditsLoadFailed,
 	accountUnimplemented,

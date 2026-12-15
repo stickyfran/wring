@@ -69,7 +69,7 @@
 <Item.Root variant="outline" class="gap-3 p-4">
 	<Item.Content class="gap-1">
 		<Item.Title>{t("settings.app.backdropBlur.title")}</Item.Title>
-		<Item.Description>
+		<Item.Description class="line-clamp-none">
 			{t(descriptionKeys[quality])}
 		</Item.Description>
 	</Item.Content>
@@ -84,7 +84,7 @@
 		thumbValueTexts={[t(qualityKeys[quality])]}
 		bind:value={() => position, choose}
 	/>
-	<div aria-hidden="true" class="relative h-4 w-full text-xs">
+	<div aria-hidden="true" class="relative h-[1lh] w-full text-xs">
 		{#each BACKDROP_BLUR_QUALITY_ORDER as option, step (option)}
 			<span
 				data-slot="blur-step-label"

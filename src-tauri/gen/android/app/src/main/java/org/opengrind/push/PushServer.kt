@@ -1,7 +1,7 @@
 package org.opengrind.push
 
 import android.content.Context
-import org.opengrind.push.relay.PushServerCalls
+import org.opengrind.push.relay.AttestablePushServer
 import org.opengrind.push.relay.RelayEnrollment
 import org.opengrind.push.relay.RelayKey
 import org.opengrind.push.relay.RelayRecord
@@ -13,9 +13,13 @@ object PushServer {
 		System.loadLibrary("open_grind_lib")
 	}
 
-	fun calls(context: Context): PushServerCalls = StopGate(NativeCalls, RelayUpkeep.killSwitch(context))
+	val url: String by lazy { nativeUrl() }
 
-	private object NativeCalls : PushServerCalls {
+	fun calls(context: Context): AttestablePushServer = StopGate(NativeCalls, RelayUpkeep.killSwitch(context))
+
+	private object NativeCalls : AttestablePushServer {
+		override val attested: Boolean by lazy { nativeAttested() }
+
 		override fun keys(): ServerReply = reply { nativeKeys() }
 
 		override fun check(pinned: RelayKey): ServerReply = reply { nativeCheck(pinned.hex) }
@@ -36,6 +40,10 @@ object PushServer {
 
 		private fun reply(call: () -> String?): ServerReply = ServerReply.parse(runCatching(call).getOrNull())
 	}
+
+	private external fun nativeUrl(): String
+
+	private external fun nativeAttested(): Boolean
 
 	private external fun nativeKeys(): String?
 

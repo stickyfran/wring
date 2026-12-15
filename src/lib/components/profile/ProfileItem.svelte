@@ -54,7 +54,7 @@
 		onToggleSelected || managedTabStops ? -1 : undefined,
 	);
 	const accessibleName = $derived(
-		title.value ?? title.fallback ?? t("common.someone"),
+		title.value || (title.fallback ?? t("common.someone")),
 	);
 </script>
 

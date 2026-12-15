@@ -11,6 +11,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { runBackGestureHandlers } from "#lib/platform/back-gesture-event.svelte.ts";
+import { relaySetupReached } from "#lib/push/delivery.svelte.ts";
 import { failureLabels } from "#lib/push/push-test-helpers.ts";
 import type * as Capability from "#lib/updates/capability.svelte.ts";
 import {
@@ -21,7 +22,6 @@ import {
 	PushFailure,
 	resetNotificationsPage,
 	showErrorToast,
-	UNPAIRED,
 } from "./notifications-page-test-helpers.svelte";
 
 vi.mock(
@@ -84,6 +84,14 @@ async function consent() {
 	};
 }
 
+function progress(sheet: HTMLElement): HTMLElement {
+	const region = sheet.querySelector<HTMLElement>(
+		'[data-slot="relay-consent-progress"]',
+	);
+	if (region === null) throw new Error("The progress region is missing");
+	return region;
+}
+
 describe("the push server consent", () => {
 	it("is a drawer with a drag handle that asks in the agreed words", async () => {
 		const { sheet } = await consent();
@@ -111,10 +119,11 @@ describe("the push server consent", () => {
 		expect(openExternalLink).toHaveBeenCalledExactlyOnceWith(href);
 	});
 
-	it("takes the privacy policy from the server the app is built for", async () => {
+	it("names a self-hosted server without claiming security and links neither the guide nor a policy", async () => {
 		push.pushServer.mockResolvedValue({
 			host: "push.example.net",
-			privacyPolicy: "https://push.example.net/privacy",
+			official: false,
+			privacyPolicy: null,
 		});
 		const { reconcileNotifications } =
 			await import("#lib/push/notifications.svelte.ts");
@@ -127,10 +136,15 @@ describe("the push server consent", () => {
 		const sheet = await screen.findByRole("dialog", { name: TITLE });
 
 		expect(
-			within(sheet)
-				.getByRole("link", { name: "Privacy Policy" })
-				.getAttribute("href"),
-		).toBe("https://push.example.net/privacy");
+			screen.getByRole("dialog", {
+				description:
+					"push.example.net processes your Grindr notifications, which can reveal your sexual orientation. Turn notifications off anytime to withdraw consent.",
+			}),
+		).toBe(sheet);
+		expect(within(sheet).queryAllByRole("link")).toEqual([]);
+		expect(
+			sheet.querySelector('[data-slot="relay-consent-links"]'),
+		).toBeNull();
 	});
 
 	it("keeps the previous option and tells Android nothing on Cancel", async () => {
@@ -171,6 +185,63 @@ describe("the push server consent", () => {
 		expect(cancel.matches(":disabled")).toBe(false);
 		setup.resolve();
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	});
+
+	it("shows the stage the setup reached under Agree while it sets up", async () => {
+		const setup = Promise.withResolvers<void>();
+		push.enableRelay.mockReturnValueOnce(setup.promise);
+		const { sheet, agree } = await consent();
+
+		const region = progress(sheet);
+		expect(region.getAttribute("aria-live")).toBe("polite");
+		await fireEvent.click(agree);
+		await waitFor(() =>
+			expect(agree.getAttribute("aria-busy")).toBe("true"),
+		);
+		expect(region.textContent.trim()).toBe("");
+		relaySetupReached("waiting-for-distributor");
+
+		await waitFor(() =>
+			expect(progress(sheet).textContent.trim()).toBe(
+				"Waiting for your UnifiedPush app…",
+			),
+		);
+		relaySetupReached("waiting-for-proof");
+		await waitFor(() =>
+			expect(progress(sheet).textContent.trim()).toBe(
+				"Waiting for the test notification…",
+			),
+		);
+		expect(progress(sheet)).toBe(region);
+		setup.resolve();
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	});
+
+	it("shows no stage while idle and drops it once the setup fails", async () => {
+		const setup = Promise.withResolvers<void>();
+		push.enableRelay.mockReturnValueOnce(setup.promise);
+		relaySetupReached("checking-server");
+		const { sheet, agree } = await consent();
+
+		expect(progress(sheet).textContent.trim()).toBe("");
+		await fireEvent.click(agree);
+		await waitFor(() =>
+			expect(agree.getAttribute("aria-busy")).toBe("true"),
+		);
+		expect(progress(sheet).textContent.trim()).toBe("");
+		relaySetupReached("waiting-for-token");
+		await waitFor(() =>
+			expect(progress(sheet).textContent.trim()).toBe(
+				"Waiting for Google…",
+			),
+		);
+		setup.reject(new PushFailure("relayServerUnavailable"));
+
+		await waitFor(() =>
+			expect(agree.getAttribute("aria-busy")).toBe("false"),
+		);
+		expect(screen.getByRole("dialog", { name: TITLE })).toBe(sheet);
+		expect(progress(sheet).textContent.trim()).toBe("");
 	});
 
 	it.each([
@@ -245,39 +316,11 @@ describe("the push server consent", () => {
 		expect(checked(slow)).toBe("true");
 	});
 
-	it("says on which day the server raised a security alarm, without its reason", async () => {
-		push.relayStatus.mockResolvedValue({
-			...UNPAIRED,
-			alarmRaisedAt: 1_795_176_000,
-		});
-		const { sheet } = await consent();
-
-		const notice = await within(sheet).findByText(/security alarm/);
-
-		expect(notice.textContent).toBe(
-			"Open Grind’s server raised a security alarm on Nov 20, 2026.",
-		);
-		expect(
-			within(sheet)
-				.getAllByRole("button")
-				.map((button) => button.textContent.trim()),
-		).toEqual(["Cancel", "Agree and continue"]);
-	});
-
-	it("shows no alarm line when the server never raised one", async () => {
-		const { sheet } = await consent();
-
-		await new Promise((resolve) => setTimeout(resolve, 0));
-
-		expect(within(sheet).queryByText(/security alarm/)).toBeNull();
-	});
-
 	it("isn't asked again while the server is still set up", async () => {
 		push.relayStatus.mockResolvedValue({
 			paired: true,
 			broken: null,
 			stopped: null,
-			alarmRaisedAt: null,
 		});
 		const { relay } = await opened(NotificationsPage);
 

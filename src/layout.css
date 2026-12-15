@@ -10,39 +10,39 @@
 	--radius: 1rem;
 	--background: oklch(0 0 0);
 	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.1 0 0);
+	--card: oklch(0.08 0 0);
 	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.1 0 0);
+	--popover: oklch(0.08 0 0);
 	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.72 0.18 50);
+	--primary: oklch(0.95 0 0);
 	--primary-foreground: oklch(0 0 0);
-	--secondary: oklch(0.18 0 0);
+	--secondary: oklch(0.16 0 0);
 	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.18 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.72 0.18 50);
+	--muted: oklch(0.16 0 0);
+	--muted-foreground: oklch(0.68 0 0);
+	--accent: oklch(0.95 0 0);
 	--accent-foreground: oklch(0 0 0);
-	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
+	--destructive: oklch(0.65 0.19 22);
+	--border: oklch(1 0 0 / 12%);
 	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.72 0.18 50);
+	--ring: oklch(0.556 0 0);
 	--focus-ring: color-mix(in oklab, var(--foreground) 40%, transparent);
 	--focus-ring-offset: 0px;
-	--chart-1: oklch(0.72 0.18 50);
-	--chart-2: oklch(0.72 0.17 145);
-	--chart-3: oklch(0.681 0.162 75.834);
-	--chart-4: oklch(0.554 0.135 66.442);
-	--chart-5: oklch(0.476 0.114 61.907);
-	--sidebar: oklch(0.08 0 0);
+	--chart-1: oklch(0.85 0 0);
+	--chart-2: oklch(0.65 0 0);
+	--chart-3: oklch(0.5 0 0);
+	--chart-4: oklch(0.35 0 0);
+	--chart-5: oklch(0.25 0 0);
+	--sidebar: oklch(0.05 0 0);
 	--sidebar-foreground: oklch(0.985 0 0);
-	--sidebar-primary: oklch(0.72 0.18 50);
+	--sidebar-primary: oklch(0.95 0 0);
 	--sidebar-primary-foreground: oklch(0 0 0);
-	--sidebar-accent: oklch(0.18 0 0);
+	--sidebar-accent: oklch(0.16 0 0);
 	--sidebar-accent-foreground: oklch(0.985 0 0);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.72 0.18 50);
-	--message-bubble-in: oklch(0.72 0.17 145);
-	--message-bubble-out: oklch(0.72 0.18 50);
+	--sidebar-border: oklch(1 0 0 / 12%);
+	--sidebar-ring: oklch(0.556 0 0);
+	--message-bubble-in: oklch(0.2 0 0);
+	--message-bubble-out: oklch(0.3 0 0);
 	--mature-cover: oklch(0.36 0.12 295);
 	--mature-cover-foreground: oklch(0.95 0.03 295);
 	--stack-scrim: 0.8;
@@ -103,8 +103,18 @@
 
 	--container-row: 9rem;
 
-	--text-2xs: 0.6875rem; /* 11px */
-	--text-3xs: 0.625rem; /* 10px */
+	--text-2xs: calc(0.6875rem * var(--text-scale, 1)); /* 11px */
+	--text-3xs: calc(0.625rem * var(--text-scale, 1)); /* 10px */
+	--text-xs: calc(0.75rem * var(--text-scale, 1));
+	--text-sm: calc(0.875rem * var(--text-scale, 1));
+	--text-base: calc(1rem * var(--text-scale, 1));
+	--text-lg: calc(1.125rem * var(--text-scale, 1));
+	--text-xl: calc(1.25rem * var(--text-scale, 1));
+	--text-2xl: calc(1.5rem * var(--text-scale, 1));
+	--text-3xl: calc(1.875rem * var(--text-scale, 1));
+	--text-4xl: calc(2.25rem * var(--text-scale, 1));
+	--text-5xl: calc(3rem * var(--text-scale, 1));
+	--text-6xl: calc(3.75rem * var(--text-scale, 1));
 
 	--spacing-avatar: 37.5px;
 	--spacing-list-rail: var(--list-rail);
@@ -175,6 +185,14 @@
 	--container-gaymoji8: 672px;
 }
 
+/* 1rem as the system's text size draws it: 16px, or 32px with text at 200%.
+   Icons grow half as fast, so they still fit the boxes around them. */
+@property --text-rem {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 16px;
+}
+
 @layer base {
 	* {
 		@apply border-border outline-ring/50;
@@ -190,6 +208,25 @@
 	}
 	body {
 		@apply bg-background text-foreground;
+		font-size: var(--text-base);
+		--text-rem: calc(1lh / 1.5);
+		--icon-unit: max(--spacing(1), --spacing(0.5) + var(--text-rem) / 8);
+		--control-growth: max(
+			0px,
+			var(--text-rem) * 1.25 + --spacing(2) - --spacing(9)
+		);
+		--composer-line-height: max(
+			--spacing(11),
+			var(--text-rem) * 1.25 + --spacing(5.5)
+		);
+		--chat-header-height: max(
+			--spacing(19),
+			var(--text-rem) * 2.75 + --spacing(2)
+		);
+	}
+	svg,
+	[data-slot="checkbox"] {
+		--spacing: var(--icon-unit);
 	}
 	html {
 		@apply font-sans;
@@ -461,7 +498,8 @@ textarea,
 }
 @utility scroll-pb-save-bar-clear {
 	scroll-padding-bottom: calc(
-		0.5rem + var(--content-pb) + var(--bar-content-gap) + --spacing(15)
+		0.5rem + var(--content-pb) + var(--bar-content-gap) + --spacing(15) +
+			var(--control-growth)
 	);
 }
 @utility scroll-pb-profile-bar-clear {
@@ -470,11 +508,15 @@ textarea,
 	);
 }
 @utility pt-header-clear-* {
-	padding-top: calc(--spacing(--value(integer)) + var(--bar-content-gap));
+	padding-top: calc(
+		--spacing(--value(integer)) + var(--bar-content-gap) +
+			var(--control-growth)
+	);
 }
 @utility scroll-pt-header-clear-* {
 	scroll-padding-top: calc(
-		--spacing(--value(integer)) + var(--bar-content-gap)
+		--spacing(--value(integer)) + var(--bar-content-gap) +
+			var(--control-growth)
 	);
 }
 @utility bottom-nav-clear {
@@ -510,7 +552,7 @@ textarea,
 		position: absolute;
 		top: 50%;
 		inset-inline-start: calc(
-			var(--icon-start, 0px) + var(--icon-size, 1.25rem) / 2
+			var(--icon-start, 0px) + var(--icon-size, var(--icon-unit) * 5) / 2
 		);
 		width: var(--icon-ring, 2.25rem);
 		height: var(--icon-ring, 2.25rem);
@@ -610,6 +652,22 @@ textarea,
 	color: var(--popover) !important;
 	border-radius: 1.25rem !important;
 	border: 1px solid var(--color-border) !important;
+	font-size: calc(13px * var(--text-scale, 1)) !important;
+	flex-wrap: wrap;
+}
+
+.toast[data-styled="true"] [data-content] {
+	flex-basis: 8em !important;
+}
+
+.toast[data-styled="true"] [data-button] {
+	height: auto !important;
+	min-height: calc(24px * var(--text-scale, 1));
+	font-size: calc(12px * var(--text-scale, 1)) !important;
+}
+
+.toast[data-styled="true"] [data-button] + [data-button] {
+	margin-inline-start: 0 !important;
 }
 
 .toast[data-styled="true"]:dir(rtl) {
@@ -628,8 +686,10 @@ textarea,
 	background-color: var(--color-secondary) !important;
 }
 
-:root:not([data-hover-pointer]) .toast [data-close-button] {
-	display: none;
+:root:not([data-hover-pointer])
+	.toast:not(.toast-lasting)
+	[data-close-button]:not(:focus-visible) {
+	clip-path: inset(50%);
 }
 
 .incoming-message-toast[data-sonner-toast] {
@@ -777,9 +837,9 @@ textarea,
 	--bd-rail: blur(16px);
 	--bd-panel: blur(24px);
 	--bd-chip: blur(40px);
-	--pill-frost: url(#frost-pill-40);
-	--chip-frost: url(#frost-tile-6) url(#frost-round-40);
-	--veil-frost: url(#frost-tile-1) url(#frost-round-8);
+	--photo-blur-pill: url(#photo-blur-pill-40);
+	--photo-blur-circle: url(#photo-blur-tile-6) url(#photo-blur-circle-40);
+	--photo-blur-circle-light: url(#photo-blur-tile-1) url(#photo-blur-circle-8);
 	--glass-controls-bg: rgba(0, 0, 0, 0.4);
 	--glass-controls-subdued-bg: rgba(0, 0, 0, 0.2);
 	--scrim: none;
@@ -789,8 +849,8 @@ textarea,
 	--bd-rail: blur(12px);
 	--bd-panel: blur(16px);
 	--bd-chip: blur(24px);
-	--pill-frost: url(#frost-pill-24);
-	--chip-frost: url(#frost-tile-6) url(#frost-round-24);
+	--photo-blur-pill: url(#photo-blur-pill-24);
+	--photo-blur-circle: url(#photo-blur-tile-6) url(#photo-blur-circle-24);
 	--bar-content-gap: 0.75rem;
 }
 
@@ -1008,7 +1068,7 @@ textarea,
 		rgba(0, 0, 0, 1) 100%
 	);
 }
-:root[data-backdrop-blur="off"] .frost {
+:root[data-backdrop-blur="off"] .photo-blur {
 	display: none;
 }
 :root[data-backdrop-blur="off"] .pblur-scrim {
@@ -1076,6 +1136,62 @@ html {
 	perspective: 1000px;
 }
 
+@media (prefers-contrast: more) {
+	:root {
+		--muted-foreground: oklch(0.84 0 0);
+		--border: oklch(1 0 0 / 40%);
+		--input: oklch(1 0 0 / 40%);
+		--focus-ring: var(--foreground);
+	}
+}
+
+/* Windows contrast themes drop every fill, so whatever only a fill tells apart
+   takes a system color instead. */
+@media (forced-colors: active) {
+	[role="radio"][aria-checked="true"],
+	[role="tab"][aria-selected="true"],
+	[data-slot="toggle"][aria-pressed="true"],
+	[data-slot="button"][data-active],
+	[data-slot="navbar"] [aria-current="page"],
+	[data-slot="switch"][aria-checked="true"],
+	[data-slot="slider-range"],
+	[data-slot="progress-indicator"] {
+		forced-color-adjust: none;
+		border-color: Highlight;
+		background-color: Highlight;
+		color: HighlightText;
+	}
+
+	/* The tab's own active color would outrank this. */
+	[data-slot="navbar"] [aria-current="page"] {
+		color: HighlightText !important;
+	}
+
+	[data-slot="slider-track"],
+	[data-slot="progress"] {
+		outline: 1px solid CanvasText;
+	}
+
+	[data-slot="slider-thumb"],
+	[data-slot="switch-thumb"] {
+		forced-color-adjust: none;
+		background-color: CanvasText;
+	}
+
+	[data-slot="switch"][aria-checked="true"] [data-slot="switch-thumb"] {
+		background-color: HighlightText;
+	}
+
+	[data-slot="slider-thumb"] {
+		outline: 1px solid Canvas;
+	}
+
+	[data-slot="message-bubble"] {
+		outline: 1px solid CanvasText;
+	}
+>>>>>>> upstream/main
+}
+
 @supports not (
 	(-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
 ) {
@@ -1090,7 +1206,7 @@ html {
 		--scrim: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45));
 	}
 	:root:root .pblur-layer,
-	:root:root .frost {
+	:root:root .photo-blur {
 		display: none;
 	}
 	:root:root .pblur-bg {

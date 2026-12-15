@@ -171,7 +171,9 @@
 {#if googleHandoffState.phase === "signingIn"}
 	<Card.Root class="m-auto w-full max-w-sm gap-2">
 		<Card.Header>
-			<Card.Title>{t("auth.signIn.google.signingIn.title")}</Card.Title>
+			<Card.Title role="heading" aria-level={1}>
+				{t("auth.signIn.google.signingIn.title")}
+			</Card.Title>
 			<Card.Description>
 				{t("auth.signIn.google.signingIn.description")}
 			</Card.Description>
@@ -202,7 +204,9 @@
 		>
 			<Card.Root class="gap-4">
 				<Card.Header>
-					<Card.Title>{t("auth.signIn.google.title")}</Card.Title>
+					<Card.Title role="heading" aria-level={1}>
+						{t("auth.signIn.google.title")}
+					</Card.Title>
 					<Card.Description>
 						{#if view === "install" && isPlayBuild()}
 							<Rich
@@ -323,7 +327,7 @@
 						{#snippet companionButton(text)}
 							<Button
 								variant="link"
-								class="h-auto p-0"
+								class="h-auto max-w-full p-0 whitespace-normal"
 								disabled={submitting}
 								onclick={() => (pasting = false)}
 							>
@@ -336,7 +340,7 @@
 						{#snippet pasteButton(text)}
 							<Button
 								variant="link"
-								class="h-auto p-0"
+								class="h-auto max-w-full p-0 whitespace-normal"
 								disabled={continuing}
 								onclick={() => (pasting = true)}
 							>

@@ -2,11 +2,13 @@ use std::fmt;
 use std::time::Duration;
 
 use http::StatusCode;
+use relay_protocol::Stop;
 use serde::Deserialize;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PushError {
 	Verification(VerificationFailure),
+	Paused,
 	Transient(Transient),
 	Gone,
 	CredentialRejected,
@@ -28,7 +30,6 @@ pub enum VerificationFailure {
 	KeysBinding,
 	DigestNotAllowed,
 	KeysMismatch,
-	Alarm,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,7 +40,6 @@ pub enum Claim {
 	DebugStatus,
 	HardwareModel,
 	SecureBoot,
-	SupportAttributes,
 	MemoryMonitoring,
 	ImageDigest,
 	RestartPolicy,
@@ -80,6 +80,24 @@ pub enum Transient {
 pub enum Conflict {
 	DestinationFull,
 	Exists,
+}
+
+impl PushError {
+	pub fn stop(&self) -> Option<Stop> {
+		match self {
+			PushError::Verification(VerificationFailure::DigestNotAllowed) => {
+				Some(Stop::Outdated)
+			}
+			PushError::Verification(_) => Some(Stop::Unverified),
+			PushError::Paused
+			| PushError::Transient(_)
+			| PushError::Gone
+			| PushError::CredentialRejected
+			| PushError::DestinationRejected
+			| PushError::Request(_)
+			| PushError::Conflict(_) => None,
+		}
+	}
 }
 
 impl fmt::Display for PushError {

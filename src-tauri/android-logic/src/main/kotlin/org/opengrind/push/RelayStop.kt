@@ -3,7 +3,7 @@ package org.opengrind.push
 enum class RelayStop(val wire: String) {
 	Unverified("unverified"),
 	Outdated("outdated"),
-	Alarm("alarm"),
+	ServerChanged("server-changed"),
 	;
 
 	companion object {

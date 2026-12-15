@@ -6,7 +6,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use boring2::x509::X509;
 use bytes::Bytes;
 use http::StatusCode;
-use serde_json::Value;
 use tokio::sync::Mutex;
 
 use crate::attestation::{self, Gate};
@@ -17,12 +16,15 @@ use crate::error::{
 use crate::keys::ServerKeys;
 use crate::transport::{self, Connection, Limits, Reply};
 use crate::wire::{
-	self, Confirm, Confirmation, Record, Registration, Subscription, Update,
+	self, Confirm, Confirmation, Lookup, Record, Registration, Subscription,
+	Update,
 };
+
+#[cfg(debug_assertions)]
+mod dev;
 
 const ATTESTATION_PATH: &str = "/v1/attestation";
 const KEYS_PATH: &str = "/v1/keys";
-const STATUS_PATH: &str = "/v1/status";
 const ENROLL_PATH: &str = "/v1/enroll";
 const CONFIRM_PATH: &str = "/v1/confirm";
 const LOOKUP_PATH: &str = "/v1/lookup";
@@ -37,6 +39,12 @@ pub struct PushClient {
 	connection: Mutex<Option<Connection>>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Answered<T> {
+	pub outcome: Result<T, PushError>,
+	pub keys: Option<ServerKeys>,
+}
+
 impl PushClient {
 	pub fn new(config: &ServerConfig<'_>) -> Result<PushClient, ConfigError> {
 		let client = PushClient::on_any_origin(config)?;
@@ -44,6 +52,9 @@ impl PushClient {
 			Trust::Official(_) if !client.endpoint.is_official() => {
 				Err(ConfigError::OfficialUrl)
 			}
+			#[cfg(debug_assertions)]
+			_ => Ok(client.toward(dev::BUILT_TARGET)),
+			#[cfg(not(debug_assertions))]
 			_ => Ok(client),
 		}
 	}
@@ -90,20 +101,14 @@ impl PushClient {
 		}
 	}
 
-	pub async fn lookup(
-		&self,
-		record: &Record,
-	) -> Result<Registration, PushError> {
-		let reply = self.post(LOOKUP_PATH, wire::record_body(record)).await?;
-		if reply.status.is_success() {
-			Ok(wire::registration(&reply.body)?)
-		} else {
-			Err(failure(reply))
-		}
+	pub async fn lookup(&self, lookup: Lookup<'_>) -> Answered<Registration> {
+		self.answered(LOOKUP_PATH, wire::lookup_body(&lookup), registered)
+			.await
 	}
 
-	pub async fn update(&self, update: Update<'_>) -> Result<(), PushError> {
-		succeeded(self.post(UPDATE_PATH, wire::update_body(&update)).await?)
+	pub async fn update(&self, update: Update<'_>) -> Answered<()> {
+		self.answered(UPDATE_PATH, wire::update_body(&update), succeeded)
+			.await
 	}
 
 	pub async fn unenroll(&self, record: &Record) -> Result<(), PushError> {
@@ -119,6 +124,28 @@ impl PushClient {
 			Ok(connection.post(path, body).await?)
 		})
 		.await
+	}
+
+	async fn answered<T>(
+		&self,
+		path: &str,
+		body: Vec<u8>,
+		read: fn(Reply) -> Result<T, PushError>,
+	) -> Answered<T> {
+		let mut answering = None;
+		let reply = self
+			.verified(async |connection, keys| {
+				answering = match self.trust {
+					Trust::Official(_) => Some(keys),
+					Trust::Custom(_) => None,
+				};
+				Ok(connection.post(path, body).await?)
+			})
+			.await;
+		Answered {
+			outcome: reply.and_then(read),
+			keys: answering,
+		}
 	}
 
 	async fn verified<T>(
@@ -207,7 +234,7 @@ impl PushClient {
 			.map_err(Transient::without_retry_after)?;
 		let gated = Gate {
 			root_sha256: &official.root_sha256,
-			audience: &self.endpoint.origin,
+			audience: official.audience(&self.endpoint.origin),
 			project_id: &official.project_id,
 			tls_nonce: &attestation::tls_nonce(connection.spki_sha256()),
 			tokens_from: official.tokens_from,
@@ -222,8 +249,8 @@ impl PushClient {
 		if attested.keys_nonce != attestation::keys_nonce(&keys) {
 			return Err(VerificationFailure::KeysBinding.into());
 		}
-		if alarmed(&fetch(connection, STATUS_PATH).await?)? {
-			return Err(VerificationFailure::Alarm.into());
+		if !gated.stable() {
+			return Err(PushError::Paused);
 		}
 		Ok(keys)
 	}
@@ -286,18 +313,16 @@ async fn fetch_keys(
 		.ok_or(Transient::MalformedResponse)
 }
 
-fn alarmed(status: &[u8]) -> Result<bool, Transient> {
-	match serde_json::from_slice::<Value>(status) {
-		Ok(Value::Object(status)) => Ok(!matches!(
-			status.get("alarm"),
-			None | Some(Value::Null | Value::Bool(false))
-		)),
-		_ => Err(Transient::MalformedResponse),
-	}
-}
-
 fn failure(reply: Reply) -> PushError {
 	classify(reply.status, &reply.body, reply.retry_after)
+}
+
+fn registered(reply: Reply) -> Result<Registration, PushError> {
+	if reply.status.is_success() {
+		Ok(wire::registration(&reply.body)?)
+	} else {
+		Err(failure(reply))
+	}
 }
 
 fn succeeded(reply: Reply) -> Result<(), PushError> {

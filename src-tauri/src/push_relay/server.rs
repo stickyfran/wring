@@ -1,11 +1,15 @@
 #[cfg(target_os = "android")]
+#[allow(
+	clippy::disallowed_methods,
+	reason = "Kotlin's StopGate admits each call before it crosses JNI"
+)]
 mod android;
 
 use std::time::Duration;
 
 use push_client::{
-	Confirmation, Conflict, PushError, Registration, ServerKeys, Transient,
-	VerificationFailure,
+	Anchors, Answered, Confirmation, Conflict, PushError, Registration,
+	ServerConfig, ServerKeys, Transient, VerificationFailure,
 };
 use serde::Serialize;
 
@@ -22,6 +26,7 @@ pub(super) enum ServerOutcome {
 	Refused,
 	KeysChanged,
 	Outdated,
+	Paused,
 }
 
 impl ServerOutcome {
@@ -38,6 +43,7 @@ impl ServerOutcome {
 			Self::Refused => 8,
 			Self::KeysChanged => 9,
 			Self::Outdated => 10,
+			Self::Paused => 11,
 		}
 	}
 }
@@ -89,10 +95,14 @@ impl ServerReply {
 	}
 
 	fn with_keys(outcome: ServerOutcome, keys: &ServerKeys) -> Self {
+		Self::of(outcome).under(Some(keys))
+	}
+
+	fn under(self, keys: Option<&ServerKeys>) -> Self {
 		Self {
-			relay_key: Some(keys.relay_key.hex()),
-			vapid_key: Some(keys.vapid_key.base64url()),
-			..Self::of(outcome)
+			relay_key: keys.map(|keys| keys.relay_key.hex()),
+			vapid_key: keys.map(|keys| keys.vapid_key.base64url()),
+			..self
 		}
 	}
 
@@ -111,12 +121,20 @@ impl ServerReply {
 	}
 }
 
+const fn attested(server: &ServerConfig<'_>) -> bool {
+	match server.anchors {
+		Anchors::Official(_) => true,
+		Anchors::Custom(_) => false,
+	}
+}
+
 fn classified(error: PushError) -> (ServerOutcome, Option<Duration>) {
 	match error {
 		PushError::Verification(VerificationFailure::DigestNotAllowed) => {
 			(ServerOutcome::Outdated, None)
 		}
 		PushError::Verification(_) => (ServerOutcome::Unverified, None),
+		PushError::Paused => (ServerOutcome::Paused, None),
 		PushError::Transient(transient) => {
 			(ServerOutcome::Retry, retry_after(transient))
 		}
@@ -190,8 +208,12 @@ fn confirmation_reply(result: Result<Confirmation, PushError>) -> ServerReply {
 	}
 }
 
-fn registration_reply(result: Result<Registration, PushError>) -> ServerReply {
-	match result {
+fn update_reply(answered: Answered<()>) -> ServerReply {
+	done_reply(answered.outcome).under(answered.keys.as_ref())
+}
+
+fn registration_reply(answered: Answered<Registration>) -> ServerReply {
+	let reply = match answered.outcome {
 		Ok(Registration::Ready(token)) => {
 			ServerReply::in_state(RecordState::Ready, Some(token))
 		}
@@ -202,7 +224,8 @@ fn registration_reply(result: Result<Registration, PushError>) -> ServerReply {
 			ServerReply::in_state(RecordState::Rejected, None)
 		}
 		Err(error) => ServerReply::failed(error),
-	}
+	};
+	reply.under(answered.keys.as_ref())
 }
 
 #[cfg(test)]

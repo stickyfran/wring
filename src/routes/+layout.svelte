@@ -29,11 +29,15 @@
 		installNativeInsets,
 		type NativeInsets,
 	} from "#lib/platform/native-insets.ts";
+	import { scrollPageFromKeys } from "#lib/platform/page-scroll-keys.ts";
+	import { returnFocusAfterBusy } from "#lib/platform/return-focus-after-busy.ts";
 	import { revealKeyboardFocus } from "#lib/platform/reveal-keyboard-focus.ts";
+	import { installScreenReaderWatch } from "#lib/platform/screen-reader.svelte.ts";
 	import { installScrollGestureBridge } from "#lib/platform/scroll-gesture.ts";
 	import { applySoftKeyboardLayout } from "#lib/platform/soft-keyboard.svelte.ts";
 	import { installSystemBack } from "#lib/platform/system-back-gesture.svelte.ts";
-	import { installVoiceOverWatch } from "#lib/platform/voice-over.svelte.ts";
+	import { followSystemTextSize } from "#lib/platform/system-text-size.ts";
+	import { watchHelperNotices } from "#lib/push/helper-notices.ts";
 	import { reconcileNotifications } from "#lib/push/notifications.svelte.ts";
 	import { startPushWatch } from "#lib/push/watch.ts";
 	import { startAddonUpdateWatch } from "#lib/updates/addon.svelte.ts";
@@ -59,9 +63,13 @@
 		const releaseContextMenuKey = bindContextMenuKey();
 		const releaseInAppLinks = keepLinksInApp();
 		const releaseKeyboardFocusReveal = revealKeyboardFocus();
+		const releaseFocusReturn = returnFocusAfterBusy();
+		const releasePageScrollKeys = scrollPageFromKeys();
+		const releaseTextSize = followSystemTextSize();
+		const releaseHelperNotices = watchHelperNotices();
 		const hiddenAccountWatch = startHiddenAccountWatch();
 		installSystemBack();
-		installVoiceOverWatch();
+		installScreenReaderWatch();
 		void hydratePreferences().catch((error: unknown) => {
 			console.error("Failed to hydrate preferences", error);
 		});
@@ -75,6 +83,10 @@
 			releaseContextMenuKey();
 			releaseInAppLinks();
 			releaseKeyboardFocusReveal();
+			releaseFocusReturn();
+			releasePageScrollKeys();
+			releaseTextSize();
+			releaseHelperNotices();
 			void hiddenAccountWatch.then((stop) => stop());
 		};
 	});
@@ -88,7 +100,7 @@
 	import GoogleHandoffConfirmAlert from "#lib/components/feedback/GoogleHandoffConfirmAlert.svelte";
 	import RequestBlockedAlert from "#lib/components/feedback/RequestBlockedAlert.svelte";
 	import SessionErrorAlert from "#lib/components/feedback/SessionErrorAlert.svelte";
-	import FrostFilters from "#lib/components/shared/FrostFilters.svelte";
+	import BackdropBlurFilters from "#lib/components/shared/BackdropBlurFilters.svelte";
 	import faviconSvg from "../../contrib/logo/open-grind.svg";
 
 	let { children }: { children?: import("svelte").Snippet } = $props();
@@ -188,7 +200,7 @@
 	]}
 	style:height="var(--safe-area-bottom)"
 ></div>
-<FrostFilters />
+<BackdropBlurFilters />
 <IconContext values={{ "aria-hidden": true }}>
 	<div data-slot="toast-host" class="contents">
 		<Toaster

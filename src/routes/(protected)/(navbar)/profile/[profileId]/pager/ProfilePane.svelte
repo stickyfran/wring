@@ -199,6 +199,7 @@
 					/>
 				{/if}
 				<ProfileTopNavBar
+					profileId={profileState.profileId}
 					{ourProfile}
 					{profile}
 					changingViewability={profileState.changingViewability}

@@ -2,7 +2,7 @@
 	"openapi": "3.0.3",
 	"info": {
 		"title": "Grindr API",
-		"version": "26.25.0.197500 (2026-11-18)"
+		"version": "26.27.0.200178 (2026-12-09)"
 	},
 	"servers": [
 		{
@@ -2043,7 +2043,7 @@
 						"schema": {
 							"type": "string"
 						},
-						"description": "string, `\"AI_CONSENT\"`; `\"PRIVACY_SETTINGS\"` is accepted but publishes no experience"
+						"description": "string, `\"AI_CONSENT\"` or `\"AI_GUYS\"` ([Roger](/grindr-api/messaging/roger)); `\"PRIVACY_SETTINGS\"` is accepted but publishes no experience"
 					},
 					{
 						"name": "variant",
@@ -2102,7 +2102,7 @@
 												"properties": {
 													"consentType": {
 														"type": "string",
-														"description": "string, `\"AI_USAGE_AND_FEATURES\"` or `\"AI_SENSITIVE_DATA_TRAINING\"`"
+														"description": "string, `\"AI_USAGE_AND_FEATURES\"`, `\"AI_SENSITIVE_DATA_TRAINING\"` or `\"AI_GUYS\"`"
 													},
 													"preselectedValue": {
 														"type": "boolean",
@@ -2171,7 +2171,7 @@
 											"additionalProperties": {
 												"type": "string"
 											},
-											"description": "object of strings keyed by text id. `ai-consent.agreement.1` has `aiConsent.agreement.` + `screenTitle`, `eyebrow`, `title`, `body`, `offLimitsBody`, `personalizationTitle`, `personalizationBody`, `trainingTitle`, `trainingBody`, `accept`, `decline`, `continue`, `confirm`, `incomplete`, `incompleteConfirm`; `ai-consent.notice.1` has `aiConsent.agreement.` + `screenTitle`, `eyebrow`, `title`, `nonEuBody`, `nonEuOffLimits`, `nonEuWithdrawal`, `gotIt`"
+											"description": "object of strings keyed by text id. `ai-consent.agreement.1` has `aiConsent.agreement.` + `screenTitle`, `eyebrow`, `title`, `body`, `offLimitsBody`, `personalizationTitle`, `personalizationBody`, `trainingTitle`, `trainingBody`, `accept`, `decline`, `continue`, `confirm`, `incomplete`, `incompleteConfirm`; `ai-consent.notice.1` has `aiConsent.agreement.` + `screenTitle`, `eyebrow`, `title`, `nonEuBody`, `nonEuOffLimits`, `nonEuWithdrawal`, `gotIt`; the `AI_GUYS` copy has `aiGuys.agreement.` + `title`, `intro`, `howItWorks`, `dataSharing`, `accept`, `decline`"
 										}
 									}
 								}
@@ -2216,7 +2216,7 @@
 									},
 									"surface": {
 										"type": "string",
-										"description": "string, `\"AI_CONSENT\"` or `\"PRIVACY_SETTINGS\"`"
+										"description": "string, `\"AI_CONSENT\"`, `\"AI_GUYS\"` or `\"PRIVACY_SETTINGS\"`"
 									},
 									"surfaceContext": {
 										"type": "string",
@@ -2237,7 +2237,7 @@
 											"properties": {
 												"consentType": {
 													"type": "string",
-													"description": "string, `\"AI_USAGE_AND_FEATURES\"` or `\"AI_SENSITIVE_DATA_TRAINING\"`"
+													"description": "string, `\"AI_USAGE_AND_FEATURES\"`, `\"AI_SENSITIVE_DATA_TRAINING\"` or `\"AI_GUYS\"`"
 												},
 												"consentValue": {
 													"type": "boolean",
@@ -4430,6 +4430,8 @@
 					"commerce/vip"
 				],
 				"operationId": "markVipProfilePassed",
+				"deprecated": true,
+				"description": "Removed in the official Android client v26.27.0.",
 				"parameters": [
 					{
 						"name": "passedProfileId",
@@ -7746,6 +7748,33 @@
 				"description": "Returns an empty list while [account preferences](/grindr-api/settings/account#get-preferences) have `hideViewedMe` set. Views are not recorded either, so the list stays empty for the period the setting was on."
 			}
 		},
+		"/v8/views/list": {
+			"get": {
+				"tags": [
+					"interest/views"
+				],
+				"operationId": "getViewersListV8",
+				"security": [
+					{
+						"Grindr3Auth": []
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ViewsListResponseV8"
+								}
+							}
+						},
+						"description": "OK"
+					}
+				},
+				"summary": "Get viewers list (v8)",
+				"description": "Same viewers as [Get viewers list](#get-viewers-list), with `profiles` and `previews` merged into one typed `items` array."
+			}
+		},
 		"/v4/views": {
 			"post": {
 				"tags": [
@@ -10085,7 +10114,8 @@
 					}
 				},
 				"summary": "OCR recognition in chat",
-				"description": "Appears to be a submitting endpoint rather than a retrieving one.",
+				"deprecated": true,
+				"description": "Removed in the official Android client v26.27.0.\n\nSubmits text recognized in received images.",
 				"x-wip": true
 			}
 		},
@@ -12291,7 +12321,20 @@
 										"profiles": {
 											"type": "array",
 											"items": {
-												"$ref": "#/components/schemas/ProfileSummaryWithRightNow"
+												"allOf": [
+													{
+														"$ref": "#/components/schemas/ProfileSummaryWithRightNow"
+													},
+													{
+														"type": "object",
+														"properties": {
+															"profileType": {
+																"type": "string",
+																"description": "string, `\"FULL\"`, `\"PARTIAL\"` or `\"ERROR\"`; may be absent, which means `\"FULL\"`"
+															}
+														}
+													}
+												]
 											}
 										}
 									}
@@ -12530,11 +12573,11 @@
 						"description": "OK"
 					},
 					"400": {
-						"description": "`{\"type\":\"urn:gr:err:bad_request\",\"title\":\"Invalid request\",\"status\":400,\"traceId\":\"…\",\"detail\":\"Image parsing failed for WEBP. …\"}` when an image cannot be decoded, e.g. an animated WebP."
+						"description": "`{\"type\":\"urn:gr:err:bad_request\",\"title\":\"Invalid request\",\"status\":400,\"traceId\":\"…\",\"detail\":\"Image parsing failed for WEBP. …\"}` when an image cannot be decoded, e.g. an animated WebP, and `\"detail\":\"Length 65001ms is out of range for AUDIO\"` when the `length` of audio is over 65000. Only the declared `length` is checked, not the audio itself."
 					}
 				},
 				"summary": "Upload media",
-				"description": "Requires a correct `Content-Type`. Set `length` for audio and video, and `looping` for video. Videos are uploaded as `video/mp4`.\n\nImages are stored as a single frame: an animated GIF becomes a JPEG of its first frame, and its `mediaHash` is the SHA-256 of that JPEG. A video is stored as uploaded, and its `mediaHash` is the SHA-256 of the uploaded bytes."
+				"description": "Requires a correct `Content-Type`. Set `length` for audio and video, and `looping` for video. Videos are uploaded as `video/mp4`. Voice messages are uploaded as `audio/aac` (raw ADTS AAC-LC, 16 kHz mono, 32 kbps) without `looping`.\n\nImages are stored as a single frame: an animated GIF becomes a JPEG of its first frame, and its `mediaHash` is the SHA-256 of that JPEG. A video is stored as uploaded, and its `mediaHash` is the SHA-256 of the uploaded bytes."
 			}
 		},
 		"/v4/media/upload": {
@@ -15510,7 +15553,9 @@
 						"description": "OK"
 					}
 				},
-				"summary": "Get VIP profiles"
+				"summary": "Get VIP profiles",
+				"deprecated": true,
+				"description": "Removed in the official Android client v26.27.0."
 			}
 		},
 		"/v2/health/placement": {
@@ -15538,10 +15583,11 @@
 								"explore",
 								"roam",
 								"profile",
+								"browseMap",
 								"inboxFab",
 								"interestFab"
 							],
-							"description": "Woodwork placement slot to fetch: `interestsTab`, `forYou`, `rightNowFeed`, `rightNowMap`, `explore`, `roam`, `profile`, `inboxFab`, or `interestFab`"
+							"description": "Woodwork placement slot to fetch: `interestsTab`, `forYou`, `rightNowFeed`, `rightNowMap`, `explore`, `roam`, `profile`, `browseMap`, `inboxFab`, or `interestFab`"
 						}
 					}
 				],
@@ -16116,7 +16162,8 @@
 						"required": false,
 						"schema": {
 							"type": "string"
-						}
+						},
+						"description": "string, `timestamp` of the last message of the previous page"
 					}
 				],
 				"responses": {
@@ -16760,6 +16807,11 @@
 					},
 					"viewed": {
 						"type": "boolean"
+					},
+					"playbackDuration": {
+						"type": "integer",
+						"nullable": true,
+						"description": "integer or `null`, seconds to show the story for"
 					}
 				}
 			},
@@ -16897,6 +16949,11 @@
 						"type": "integer",
 						"nullable": true,
 						"description": "integer or `null`, number of views"
+					},
+					"playbackDuration": {
+						"type": "integer",
+						"nullable": true,
+						"description": "integer or `null`, seconds to show the story for"
 					}
 				}
 			},
@@ -17016,6 +17073,11 @@
 					"triggerEvent": {
 						"type": "string",
 						"nullable": true
+					},
+					"analyticsPrivacy": {
+						"type": "string",
+						"nullable": true,
+						"description": "string or `null`, analytics privacy level of the step, e.g. `\"STANDARD\"`"
 					}
 				}
 			},
@@ -18953,6 +19015,10 @@
 									"$ref": "#/components/schemas/ChatPreference"
 								},
 								"description": "array of [chat preferences](/grindr-api/users/profiles#chat-preference) or `null`"
+							},
+							"profileType": {
+								"type": "string",
+								"description": "string, `\"FULL\"`, `\"PARTIAL\"` or `\"ERROR\"`; may be absent, which means `\"FULL\"`"
 							}
 						}
 					}
@@ -23250,6 +23316,9 @@
 							},
 							"isOnPrep": {
 								"type": "boolean"
+							},
+							"receivedDuringBoost": {
+								"type": "boolean"
 							}
 						}
 					}
@@ -23265,7 +23334,8 @@
 					"isInBadNeighborhood",
 					"isViewedMeFreshFace",
 					"isSecretAdmirer",
-					"viewedCount"
+					"viewedCount",
+					"receivedDuringBoost"
 				]
 			},
 			"ViewerProfile": {
@@ -23296,6 +23366,13 @@
 							},
 							"hasChatted": {
 								"type": "boolean"
+							},
+							"profileTags": {
+								"type": "array",
+								"items": {
+									"type": "string"
+								},
+								"description": "array of [Profile tags](/grindr-api/users/profiles#profile-tags)"
 							}
 						}
 					}
@@ -23312,6 +23389,7 @@
 					"isViewedMeFreshFace",
 					"isSecretAdmirer",
 					"viewedCount",
+					"receivedDuringBoost",
 					"profileId",
 					"displayName",
 					"age",
@@ -23327,7 +23405,8 @@
 					"boosting",
 					"showUnlockReward",
 					"unreadMessageCount",
-					"hasChatted"
+					"hasChatted",
+					"profileTags"
 				]
 			},
 			"ViewsListResponse": {
@@ -23404,6 +23483,80 @@
 					"previews",
 					"profiles"
 				]
+			},
+			"ViewsListResponseV8": {
+				"type": "object",
+				"required": [
+					"items",
+					"totalViewers"
+				],
+				"properties": {
+					"items": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/ViewsListItem"
+						}
+					},
+					"totalViewers": {
+						"type": "integer"
+					}
+				},
+				"x-render-on-tag": "interest/views"
+			},
+			"ViewsListItem": {
+				"type": "object",
+				"required": [
+					"type",
+					"data"
+				],
+				"description": "A viewers list item, discriminated by `type`.",
+				"properties": {
+					"type": {
+						"type": "string",
+						"enum": [
+							"full_profile_v1",
+							"preview_profile_v1",
+							"advert_v1"
+						],
+						"description": "string, `\"full_profile_v1\"` ([ViewerProfile](/grindr-api/interest/views#viewerprofile)), `\"preview_profile_v1\"` ([ViewPreview](/grindr-api/interest/views#viewpreview)) or `\"advert_v1\"` ([ViewsListAdvert](/grindr-api/interest/views#viewslistadvert))"
+					},
+					"data": {
+						"type": "object"
+					}
+				},
+				"discriminator": {
+					"propertyName": "type",
+					"mapping": {
+						"full_profile_v1": "#/components/schemas/ViewerProfile",
+						"preview_profile_v1": "#/components/schemas/ViewPreview",
+						"advert_v1": "#/components/schemas/ViewsListAdvert"
+					}
+				},
+				"oneOf": [
+					{
+						"$ref": "#/components/schemas/ViewerProfile"
+					},
+					{
+						"$ref": "#/components/schemas/ViewPreview"
+					},
+					{
+						"$ref": "#/components/schemas/ViewsListAdvert"
+					}
+				],
+				"x-render-on-tag": "interest/views"
+			},
+			"ViewsListAdvert": {
+				"type": "object",
+				"required": [
+					"placementName"
+				],
+				"properties": {
+					"placementName": {
+						"type": "string",
+						"description": "string, ad placement name"
+					}
+				},
+				"x-render-on-tag": "interest/views"
 			},
 			"CascadeItem": {
 				"type": "object",
@@ -25094,13 +25247,15 @@
 			},
 			"SexualHealth": {
 				"type": "object",
-				"description": "Sexual health (also \"Health Practices\"). Not to be confused with [HIV status](/grindr-api/users/profiles#hiv-status). The app also defines Sober (`6`) and Drug free (`7`) via `UpdatedHealthStatus`, gated behind the `updated-sexual-health` feature flag; as of the latest app/API version neither is accepted by the `sexualHealth` filter nor rendered, so they are omitted here and may be added in the future.",
+				"description": "Sexual health (also \"Health Practices\"). Not to be confused with [HIV status](/grindr-api/users/profiles#hiv-status).",
 				"x-enum-labels": {
 					"1": "Condoms",
 					"2": "I'm on doxyPEP",
 					"3": "I'm on PrEP",
 					"4": "I'm HIV undetectable",
-					"5": "Prefer to discuss"
+					"5": "Prefer to discuss",
+					"6": "Sober",
+					"7": "Drug-Free"
 				},
 				"x-render-on-tag": "users/profiles",
 				"x-display-name": "Sexual health"
@@ -27391,6 +27546,23 @@
 						"format": "date-time",
 						"nullable": true,
 						"description": "string or `null`, ISO 8601 instant"
+					},
+					"handoff": {
+						"type": "object",
+						"nullable": true,
+						"description": "object or `null`, a hand-off of the request to Roger's website",
+						"properties": {
+							"url": {
+								"type": "string",
+								"nullable": true,
+								"description": "string or `null`, `https://chatroger.com/…` URL to continue on"
+							},
+							"reason": {
+								"type": "string",
+								"nullable": true,
+								"description": "string or `null`, e.g. `\"explicit_photo\"`"
+							}
+						}
 					}
 				},
 				"required": [

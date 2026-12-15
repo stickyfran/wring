@@ -15,12 +15,12 @@
 	let {
 		filters,
 		onchange,
-		inert = false,
+		hidden = false,
 		locked = false,
 	}: {
 		filters: ConversationFilters;
 		onchange: (values: Partial<ConversationFilterValues>) => void;
-		inert?: boolean;
+		hidden?: boolean;
 		locked?: boolean;
 	} = $props();
 
@@ -48,9 +48,10 @@
 	direction="topToBottom"
 	data-fixed-header
 	class="absolute inset-x-0 top-0 z-10"
+	invisible={hidden}
 	bgClass="bg-linear-to-b from-background to-transparent"
-	{inert}
-	{@attach !inert && topChrome}
+	inert={hidden}
+	{@attach !hidden && topChrome}
 >
 	<div
 		role="toolbar"
@@ -60,7 +61,7 @@
 		inert={locked}
 		{@attach chips.container}
 	>
-		<div class="flex h-9 w-fit items-center">
+		<div class="flex w-fit items-center">
 			<QuickFilterToggle
 				aria-label={t("chat.filters.a11y.favoritesOnly")}
 				bind:pressed={
@@ -72,7 +73,7 @@
 				<StarIcon weight={values.favorites ? "fill" : "bold"} />
 			</QuickFilterToggle>
 		</div>
-		<div class="flex h-9 w-fit items-center">
+		<div class="flex w-fit items-center">
 			<QuickFilterToggle
 				bind:pressed={
 					() => values.unread, (unread) => onchange({ unread })

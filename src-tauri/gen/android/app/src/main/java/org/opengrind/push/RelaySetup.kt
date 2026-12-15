@@ -8,13 +8,10 @@ import app.tauri.plugin.Invoke
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import org.opengrind.push.relay.Enrolled
-import org.opengrind.push.relay.RelayAlarm
 import org.opengrind.push.relay.RelayEnroller
 import org.opengrind.push.relay.RelayEnrollment
 import org.opengrind.push.relay.ServerKeys
 import org.opengrind.push.relay.ServerOutcome
-import org.opengrind.push.relay.SignedEnvelope
-import org.opengrind.push.relay.freshAlarm
 import org.opengrind.push.relay.leavesRecord
 import org.unifiedpush.android.connector.FailedReason
 import org.unifiedpush.android.connector.UnifiedPush
@@ -69,16 +66,10 @@ object RelaySetup {
 	}
 
 	@Synchronized
-	fun messageArrived(context: Context, instance: String, content: ByteArray): Boolean {
+	fun messageArrived(instance: String, content: ByteArray): Boolean {
 		val owner = owner(instance) ?: return false
-		val alarm = owner.alarmIn(content)
-		if (alarm == null) owner.proofArrived(content) else RelayUpkeep.killSwitch(context).raise(alarm)
+		owner.proofArrived(content)
 		return true
-	}
-
-	@Synchronized
-	fun abortForAlarm(context: Context) {
-		attempt?.let { lose(context, it, RelayContract.ERROR_SERVER_UNVERIFIED) }
 	}
 
 	@Synchronized
@@ -97,9 +88,11 @@ object RelaySetup {
 
 	private fun setUp(activity: Activity, context: Context, attempt: Attempt): String? {
 		val server = PushServer.calls(context)
+		reached(attempt, RelaySetupStage.CheckingServer)
 		val reply = server.keys()
 		val keys = reply.keys?.takeIf { reply.outcome == ServerOutcome.Done } ?: return markerOf(reply.outcome)
-		attempt.relayKey = keys.relayKey
+		attempt.proofKeys = setOf(keys.relayKey)
+		reached(attempt, RelaySetupStage.WaitingForDistributor)
 		when (attempt.chooseDistributor(activity)) {
 			Choice.Picked -> Unit
 			Choice.Declined -> return RelayContract.ERROR_DISTRIBUTOR_UNAVAILABLE
@@ -111,7 +104,7 @@ object RelaySetup {
 			is Endpoint.Failed -> return endpoint.marker
 			null -> return if (attempt.cancelled) RelayContract.ERROR_CANCELLED else RelayContract.ERROR_TIMED_OUT
 		}
-		val enrolled = RelayEnroller(server, attempt).enroll(enrollment)
+		val enrolled = RelayEnroller(server, attempt, reached = { reached(attempt, it) }).enroll(enrollment)
 		if (enrolled.leavesRecord) RelayPairing.queueUnenroll(context, enrollment.record)
 		return when (enrolled) {
 			is Enrolled.Ready -> committed(context, attempt, instance, keys, enrollment, enrolled)
@@ -119,6 +112,11 @@ object RelaySetup {
 			Enrolled.ProofMissing -> RelayContract.ERROR_TIMED_OUT
 			is Enrolled.Cancelled -> RelayContract.ERROR_CANCELLED
 		}
+	}
+
+	@Synchronized
+	private fun reached(attempt: Attempt, stage: RelaySetupStage) {
+		if (attempt === this.attempt) PushEvents.relaySetupReached(stage)
 	}
 
 	@Synchronized
@@ -148,8 +146,10 @@ object RelaySetup {
 		val replaced = RelayPairing.commit(
 			context,
 			RelayCommitment(
+				server = PushServer.url,
 				instance = instance,
 				relayKeyHex = keys.relayKey.hex,
+				vapidKey = keys.vapidKey,
 				profileId = attempt.profileId,
 				fcmToken = ready.fcmToken,
 				enrollment = enrollment,
@@ -182,9 +182,9 @@ object RelaySetup {
 
 	private fun owner(instance: String): Attempt? = attempt?.takeIf { it.instance == instance }
 
-	private fun lose(context: Context, owner: Attempt, marker: String = RelayContract.ERROR_SETUP_LOST) {
+	private fun lose(context: Context, owner: Attempt) {
 		attempt = null
-		owner.end(marker)
+		owner.end(RelayContract.ERROR_SETUP_LOST)
 		abandon(context, owner.instance)
 	}
 
@@ -202,7 +202,7 @@ object RelaySetup {
 	}
 
 	private fun markerOf(outcome: ServerOutcome): String = when (outcome) {
-		is ServerOutcome.Retry -> RelayContract.ERROR_SERVER_UNAVAILABLE
+		is ServerOutcome.Retry, ServerOutcome.Paused -> RelayContract.ERROR_SERVER_UNAVAILABLE
 		ServerOutcome.Unverified -> RelayContract.ERROR_SERVER_UNVERIFIED
 		ServerOutcome.Outdated -> RelayContract.ERROR_SERVER_OUTDATED
 		ServerOutcome.DestinationRejected -> RelayContract.ERROR_DESTINATION_REJECTED
@@ -264,11 +264,6 @@ object RelaySetup {
 		}
 
 		fun chooserAbandoned() = offer { if (choice == null) choice = Choice.Abandoned }
-
-		fun alarmIn(content: ByteArray): RelayAlarm? {
-			val key = relayKey ?: return null
-			return SignedEnvelope.split(content)?.freshAlarm(key, RelayPairing.nowSeconds())
-		}
 
 		fun endpointArrived(arrived: RelayEnrollment?): Boolean = synchronized(lock) {
 			when (val current = endpoint) {

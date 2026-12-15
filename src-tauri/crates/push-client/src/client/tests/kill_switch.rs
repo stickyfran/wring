@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use serde_json::{json, Value};
 
-use super::{api, official_server, record};
+use super::{api, looking_up, official_server, record};
 use crate::attestation::tls_nonce;
 use crate::error::{
 	Claim, GateFailure, PushError, Transient, VerificationFailure,
@@ -76,7 +76,6 @@ fn not_a_token(_: &Value) -> String {
 fn failing_gates() -> Vec<(GateFailure, Attesting)> {
 	let spoiled = || Attesting {
 		digest: NEXT_DIGEST,
-		alarm: json!({"method": "SetIamPolicy"}),
 		edit: spoil_claims,
 		..Attesting::default()
 	};
@@ -149,7 +148,10 @@ async fn every_gate_failure_is_transient_and_nothing_more_is_sent() {
 	for (failure, attesting) in failing_gates() {
 		let server = official_server(attesting, api).await;
 		let client = official_client(&server.url(), &[DIGEST]);
-		assert_eq!(client.lookup(&record()).await, Err(failure.into()));
+		assert_eq!(
+			client.lookup(looking_up(&record())).await.outcome,
+			Err(failure.into())
+		);
 		assert_eq!(server.paths(), ["/v1/attestation"], "{failure:?}");
 	}
 }
@@ -165,7 +167,7 @@ async fn a_token_floor_in_the_future_is_transient_and_nothing_more_is_sent() {
 	for floor in [now() + HOUR, i64::MAX] {
 		let client = official_client_from(&server.url(), &[DIGEST], floor);
 		assert_eq!(
-			client.lookup(&record()).await,
+			client.lookup(looking_up(&record())).await.outcome,
 			Err(GateFailure::BeforeFloor.into())
 		);
 	}
@@ -185,10 +187,17 @@ async fn a_token_older_than_the_floor_is_transient() {
 	let floored =
 		|floor: i64| official_client_from(&server.url(), &[DIGEST], floor);
 	assert_eq!(
-		floored(now() - 30).lookup(&record()).await,
+		floored(now() - 30)
+			.lookup(looking_up(&record()))
+			.await
+			.outcome,
 		Err(GateFailure::BeforeFloor.into())
 	);
-	assert!(floored(now() - 120).lookup(&record()).await.is_ok());
+	assert!(floored(now() - 120)
+		.lookup(looking_up(&record()))
+		.await
+		.outcome
+		.is_ok());
 }
 
 #[tokio::test]
@@ -210,7 +219,7 @@ async fn a_token_relayed_over_another_tls_key_is_transient() {
 	.await;
 	let client = official_client(&server.url(), &[DIGEST]);
 	assert_eq!(
-		client.lookup(&record()).await,
+		client.lookup(looking_up(&record())).await.outcome,
 		Err(GateFailure::TlsBinding.into())
 	);
 	assert_eq!(server.paths(), ["/v1/attestation"]);
@@ -251,7 +260,7 @@ async fn a_wrong_clock_in_either_direction_is_transient() {
 			)
 			.await;
 			let client = official_client(&server.url(), &[DIGEST]).at(clock);
-			let outcome = client.lookup(&record()).await;
+			let outcome = client.lookup(looking_up(&record())).await.outcome;
 			assert!(
 				matches!(
 					outcome,
@@ -272,14 +281,17 @@ async fn a_clock_outside_the_certificate_window_sends_nothing() {
 	for clock in clocks {
 		let server = official_server(Attesting::default(), api).await;
 		let client = official_client(&server.url(), &[DIGEST]).at(clock);
-		assert_eq!(client.lookup(&record()).await, Err(Transient::Tls.into()));
+		assert_eq!(
+			client.lookup(looking_up(&record())).await.outcome,
+			Err(Transient::Tls.into())
+		);
 		assert!(server.paths().is_empty());
 	}
 }
 
 #[tokio::test]
 async fn every_failing_claim_after_the_gate_fails_verification() {
-	let cases: [(Claim, Edit); 11] = [
+	let cases: [(Claim, Edit); 10] = [
 		(Claim::Issuer, |claims| {
 			claims["iss"] = json!("https://issuer.example");
 		}),
@@ -294,13 +306,6 @@ async fn every_failing_claim_after_the_gate_fails_verification() {
 		}),
 		(Claim::SecureBoot, |claims| {
 			claims["secboot"] = json!(false);
-		}),
-		(Claim::SupportAttributes, |claims| {
-			set(
-				claims,
-				"/submods/confidential_space/support_attributes",
-				json!(["LATEST"]),
-			);
 		}),
 		(Claim::MemoryMonitoring, |claims| {
 			set(
@@ -339,7 +344,7 @@ async fn fails_on_claim(claim: Claim, edit: Edit) {
 	.await;
 	let client = official_client(&server.url(), &[DIGEST]);
 	assert_eq!(
-		client.lookup(&record()).await,
+		client.lookup(looking_up(&record())).await.outcome,
 		Err(VerificationFailure::Claim(claim).into())
 	);
 	assert_eq!(server.paths(), ["/v1/attestation"], "{claim:?}");
@@ -372,7 +377,7 @@ async fn a_captured_token_of_another_project_is_transient_and_nothing_more_is_se
 	let server = official_server(dev, api).await;
 	let client = official_client(&server.url(), &[DIGEST]);
 	assert_eq!(
-		client.lookup(&record()).await,
+		client.lookup(looking_up(&record())).await.outcome,
 		Err(GateFailure::ProjectId.into())
 	);
 	assert_eq!(server.paths(), ["/v1/attestation"]);
@@ -387,7 +392,7 @@ async fn a_captured_debug_token_of_this_project_fails_verification() {
 	let server = official_server(debug, api).await;
 	let client = official_client(&server.url(), &[DIGEST]);
 	assert_eq!(
-		client.lookup(&record()).await,
+		client.lookup(looking_up(&record())).await.outcome,
 		Err(VerificationFailure::Claim(Claim::DebugStatus).into())
 	);
 	assert_eq!(server.paths(), ["/v1/attestation"]);
@@ -403,12 +408,12 @@ async fn the_captured_shape_with_production_differences_is_accepted_format_unver
 	};
 	let listed = official_server(production(DIGEST), api).await;
 	let client = official_client(&listed.url(), &[DIGEST]);
-	assert!(client.lookup(&record()).await.is_ok());
+	assert!(client.lookup(looking_up(&record())).await.outcome.is_ok());
 
 	let unlisted = official_server(production(UNLISTED_DIGEST), api).await;
 	let client = official_client(&unlisted.url(), &[DIGEST]);
 	assert_eq!(
-		client.lookup(&record()).await,
+		client.lookup(looking_up(&record())).await.outcome,
 		Err(VerificationFailure::DigestNotAllowed.into())
 	);
 }
@@ -428,10 +433,90 @@ async fn a_keys_nonce_that_only_shares_the_prefix_fails_verification() {
 	.await;
 	let client = official_client(&server.url(), &[DIGEST]);
 	assert_eq!(
-		client.lookup(&record()).await,
+		client.lookup(looking_up(&record())).await.outcome,
 		Err(VerificationFailure::KeysBinding.into())
 	);
 	assert!(!server.paths().contains(&"/v1/lookup".to_owned()));
+}
+
+fn without_stable(claims: &mut Value) {
+	set(
+		claims,
+		"/submods/confidential_space/support_attributes",
+		json!(["LATEST", "USABLE"]),
+	);
+}
+
+async fn looked_up_without_stable(
+	edit: Edit,
+	approved: &[&str],
+) -> (Result<(), PushError>, Vec<String>) {
+	let server = official_server(
+		Attesting {
+			edit,
+			..Attesting::default()
+		},
+		api,
+	)
+	.await;
+	let client = official_client(&server.url(), approved);
+	let outcome = client
+		.lookup(looking_up(&record()))
+		.await
+		.outcome
+		.map(|_| ());
+	(outcome, server.paths())
+}
+
+#[tokio::test]
+async fn a_token_without_stable_that_passes_every_other_check_pauses_and_sends_nothing(
+) {
+	let (outcome, paths) =
+		looked_up_without_stable(without_stable, &[DIGEST]).await;
+	assert_eq!(outcome, Err(PushError::Paused));
+	assert!(!paths.contains(&"/v1/lookup".to_owned()), "{paths:?}");
+}
+
+#[tokio::test]
+async fn a_token_without_stable_from_an_image_this_build_does_not_approve_is_outdated(
+) {
+	let (outcome, paths) =
+		looked_up_without_stable(without_stable, &[NEXT_DIGEST]).await;
+	assert_eq!(outcome, Err(VerificationFailure::DigestNotAllowed.into()));
+	assert_eq!(paths, ["/v1/attestation"]);
+}
+
+#[tokio::test]
+async fn a_token_without_stable_bound_to_other_keys_fails_verification() {
+	let (outcome, paths) = looked_up_without_stable(
+		|claims| {
+			without_stable(claims);
+			claims["eat_nonce"][1] =
+				json!(tls_nonce(&[1; 32])
+					.replace("push-tls-v1:", "push-keys-v1:"));
+		},
+		&[DIGEST],
+	)
+	.await;
+	assert_eq!(outcome, Err(VerificationFailure::KeysBinding.into()));
+	assert!(!paths.contains(&"/v1/lookup".to_owned()), "{paths:?}");
+}
+
+#[tokio::test]
+async fn a_token_without_stable_that_fails_a_claim_fails_on_that_claim() {
+	let (outcome, paths) = looked_up_without_stable(
+		|claims| {
+			without_stable(claims);
+			claims["dbgstat"] = json!("enabled");
+		},
+		&[DIGEST],
+	)
+	.await;
+	assert_eq!(
+		outcome,
+		Err(VerificationFailure::Claim(Claim::DebugStatus).into())
+	);
+	assert_eq!(paths, ["/v1/attestation"]);
 }
 
 #[tokio::test]
@@ -445,5 +530,5 @@ async fn a_genuine_token_passes_both_phases() {
 	)
 	.await;
 	let client = official_client(&server.url(), &[DIGEST]);
-	assert!(client.lookup(&record()).await.is_ok());
+	assert!(client.lookup(looking_up(&record())).await.outcome.is_ok());
 }

@@ -165,7 +165,14 @@
 				"android": "The app’s name still shows in notifications and system settings.",
 				"macos": "The app’s name still shows in the menu bar, notifications and system settings. If the Dock keeps the old icon or name, Command-click it there.",
 				"windows": "The app’s name still shows in Task Manager.",
-				"linux": "The app’s name still shows in task managers."
+				"linux": "The app’s name still shows in task managers.",
+				"ios": "The app’s name still shows under the icon, in notifications and in the App Library."
+			},
+			"hideName": {
+				"title": "To hide the name:",
+				"dock": "Move the app to the Dock, which shows no names.",
+				"largeIcons": "On iOS 18 or later, turn on large app icons, which show no names: touch and hold the Home Screen, then tap Edit and Customize.",
+				"hideApp": "On iOS 18 or later, hide the app: touch and hold its icon, tap Require Face ID, then Hide and Require Face ID."
 			},
 			"renameNeedsAdmin": "Renaming the app needs an administrator account.",
 			"restart": {
@@ -198,7 +205,11 @@
 			},
 			"relay": {
 				"title": "{{host}} + UnifiedPush",
-				"description": "Free, secure, private service by Open Grind. Needs a UnifiedPush app, such as ntfy."
+				"description": "Free, secure, private service by Open Grind. Needs a UnifiedPush app, such as ntfy.",
+				"selfHostedDescription": "Needs a UnifiedPush app, such as ntfy.",
+				"apple": {
+					"description": "Free, secure, private service by Open Grind."
+				}
 			},
 			"slow": {
 				"title": "Slow Mode",
@@ -220,13 +231,39 @@
 		"consent": {
 			"title": "Turn on notifications?",
 			"body": "Open Grind’s server securely processes your Grindr notifications, which can reveal your sexual orientation. Turn notifications off anytime to withdraw consent.",
+			"selfHostedBody": "{{host}} processes your Grindr notifications, which can reveal your sexual orientation. Turn notifications off anytime to withdraw consent.",
 			"privacyPolicy": "Privacy Policy",
 			"agree": "Agree and continue",
-			"alarm": "Open Grind’s server raised a security alarm on {{date}}."
+			"progress": {
+				"checkingServer": "Checking the server…",
+				"waitingForDistributor": "Waiting for your UnifiedPush app…",
+				"sendingProof": "Sending a test notification…",
+				"waitingForProof": "Waiting for the test notification…",
+				"waitingForToken": "Waiting for Google…"
+			},
+			"apple": {
+				"body": "Open Grind’s server securely processes your Grindr notifications, which can reveal your sexual orientation, and sends them through Apple in the US, where EU data protection may not apply. Turn notifications off anytime to withdraw consent.",
+				"selfHostedBody": "{{host}} processes your Grindr notifications, which can reveal your sexual orientation, and sends them through Apple in the US, where EU data protection may not apply. Turn notifications off anytime to withdraw consent."
+			}
 		},
 		"addon": {
 			"title": "Install push notifications add-on",
 			"description": "To enable Fast Mode, install the Open Grind FCM service. It includes Google’s proprietary Firebase library and needs Google Play services or microG, so it isn’t installed by default."
+		},
+		"helper": {
+			"title": "Fast Mode",
+			"notInstalled": "Needs the Open Grind Notifications app",
+			"unavailable": "Not available in this build",
+			"off": "Get instant notifications through Open Grind Notifications",
+			"pairing": "Waiting for Open Grind Notifications",
+			"paired": "Delivered by Open Grind Notifications",
+			"missing": "Open Grind Notifications isn’t installed",
+			"actions": {
+				"turnOn": "Turn on",
+				"turnOff": "Turn off",
+				"pairAgain": "Pair again",
+				"turnOnAgain": "Turn on again"
+			}
 		}
 	},
 	"credits": {

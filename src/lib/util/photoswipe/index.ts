@@ -1,10 +1,12 @@
 import type PhotoSwipeLightbox from "photoswipe/lightbox";
 
 import { backGestureEventHandlers } from "#lib/platform/back-gesture-event.svelte.ts";
+import { registerModal } from "#lib/platform/modal-presence.svelte.ts";
 import type { MediaDimensions } from "#lib/util/media-dimensions.ts";
 import { applyPhotoSwipeErrorUi } from "./error-ui";
 import { applyPhotoSwipeLabels } from "./labels";
 import { trackPhotoSwipeBusy } from "./open-tracking";
+import { applyPhotoSwipePanKeys } from "./pan-keys";
 import { applyPhotoSwipeRoundedCrops } from "./rounded-crop";
 import {
 	applyPhotoSwipeLoadedSize,
@@ -31,12 +33,17 @@ export {
 } from "./sizing";
 
 export function applyPhotoSwipeBackGesture(lightbox: PhotoSwipeLightbox): void {
+	let unregisterModal = () => {};
 	const onBackGesture = () => {
 		lightbox.pswp?.close();
 		return false;
 	};
 	lightbox.on("beforeOpen", () => {
 		backGestureEventHandlers.set(onBackGesture, "overlay");
+		unregisterModal = registerModal();
+	});
+	lightbox.on("destroy", () => {
+		unregisterModal();
 	});
 	lightbox.on("close", () => {
 		backGestureEventHandlers.delete(onBackGesture);
@@ -97,6 +104,7 @@ export async function openLightbox({
 		});
 		applyPhotoSwipeErrorUi(lightbox);
 		applyPhotoSwipeLabels(lightbox);
+		applyPhotoSwipePanKeys(lightbox);
 		applyPhotoSwipeViewportSync(lightbox);
 		lightbox.addFilter("numItems", () => items.length);
 		lightbox.addFilter("itemData", (itemData, index) => {

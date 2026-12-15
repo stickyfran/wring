@@ -52,6 +52,7 @@ import type {
 	PushErrorReason,
 	PushToken,
 	RelayBreak,
+	RelaySetupStage,
 	RelayStatus,
 	RelayStop,
 } from "./types";
@@ -82,6 +83,7 @@ const RELAY_HINTS: ReadonlyMap<PushErrorReason, PlainMessageKey> = new Map<
 	["relayDestinationRejected", pushFailures.relayDestinationRejected],
 	["relayDestinationFull", pushFailures.relayDestinationFull],
 	["relayEnrollmentExists", pushFailures.relayEnrollmentExists],
+	["apnsRegistrationFailed", pushFailures.apnsRegistrationFailed],
 ]);
 
 let addonAttempts = 0;
@@ -205,6 +207,11 @@ export function dismissRelayConsent(): void {
 	});
 }
 
+export function relaySetupReached(stage: RelaySetupStage): void {
+	if (notificationState.enabling === "relay")
+		notificationState.relaySetupStage = stage;
+}
+
 function setUpRelayAgain(): void {
 	if (busy() || !notificationSettings.enabled) return;
 	notificationState.relayConsentOpen = true;
@@ -309,6 +316,7 @@ async function turnOnRelay({ setUp }: { setUp: boolean }): Promise<boolean> {
 		return false;
 	} finally {
 		notificationState.enabling = null;
+		notificationState.relaySetupStage = null;
 	}
 }
 
@@ -317,13 +325,17 @@ async function reportStoppedRelay(stop: RelayStop): Promise<void> {
 	await readFastSource();
 	switch (stop) {
 		case "unverified":
-		case "alarm":
 			toast.error(t(pushFailures.relayStoppedUnverified), {
 				id: RELAY_STOPPED_TOAST_ID,
 			});
 			return;
 		case "outdated":
 			offerAppUpdate();
+			return;
+		case "server-changed":
+			toast.error(t(pushFailures.relayStoppedServerChanged), {
+				id: RELAY_STOPPED_TOAST_ID,
+			});
 			return;
 	}
 }

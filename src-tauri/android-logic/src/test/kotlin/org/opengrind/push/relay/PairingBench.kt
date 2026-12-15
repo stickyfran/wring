@@ -9,7 +9,7 @@ internal class PairingBench {
 	val dropped = mutableListOf<Int>()
 	val ledger = RelayLedger(store, nowSeconds = { now }, onTokensDropped = { dropped += it })
 	val grindr = FakeGrindr()
-	val registrar = RelayRegistrar(ledger, grindr)
+	val registrar = RelayRegistrar(ledger, grindr, settled = { true })
 
 	fun pair(
 		instance: String,
@@ -19,8 +19,10 @@ internal class PairingBench {
 		ts: Long = now,
 	): String? = ledger.commit(
 		RelayCommitment(
+			server = RelayFixtures.SERVER,
 			instance = instance,
 			relayKeyHex = key,
+			vapidKey = RelayFixtures.VAPID,
 			profileId = profileId,
 			fcmToken = token,
 			enrollment = RelayFixtures.enrollment(to = "https://push.example.net/up/$instance"),

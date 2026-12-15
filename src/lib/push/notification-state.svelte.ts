@@ -1,10 +1,12 @@
 import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 import { currentPlatform } from "#lib/platform/os.ts";
+import { deliversDirectlyOnIos } from "./ios-delivery.svelte";
 import type {
 	DeliveryOption,
 	FastSource,
 	NotificationMode,
 	PushServer,
+	RelaySetupStage,
 } from "./types";
 
 type Phase = "idle" | "working";
@@ -21,6 +23,7 @@ export const notificationState = $state<{
 	playServices: boolean | null;
 	pushServer: PushServer | null;
 	relayConsentOpen: boolean;
+	relaySetupStage: RelaySetupStage | null;
 }>({
 	mode: "slow",
 	phase: "idle",
@@ -31,9 +34,23 @@ export const notificationState = $state<{
 	playServices: null,
 	pushServer: null,
 	relayConsentOpen: false,
+	relaySetupStage: null,
 });
 
 export function offersDeliveryModes(): boolean {
+	switch (currentPlatform()) {
+		case "android":
+			return true;
+		case "ios":
+			return deliversDirectlyOnIos();
+		case "linux":
+		case "macos":
+		case "windows":
+			return false;
+	}
+}
+
+export function offersSlowMode(): boolean {
 	switch (currentPlatform()) {
 		case "android":
 			return true;
@@ -95,5 +112,8 @@ export const notificationSettings = {
 	},
 	get relayConsentOpen(): boolean {
 		return notificationState.relayConsentOpen;
+	},
+	get relaySetupStage(): RelaySetupStage | null {
+		return notificationState.relaySetupStage;
 	},
 };

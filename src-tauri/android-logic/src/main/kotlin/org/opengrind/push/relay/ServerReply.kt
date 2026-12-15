@@ -11,6 +11,8 @@ sealed interface ServerOutcome {
 
 	data object Outdated : ServerOutcome
 
+	data object Paused : ServerOutcome
+
 	data object Gone : ServerOutcome
 
 	data object CredentialRejected : ServerOutcome
@@ -32,7 +34,7 @@ enum class RecordState(val wire: String) {
 	Rejected("rejected"),
 }
 
-class ServerKeys(val relayKey: RelayKey, val vapidKey: String)
+data class ServerKeys(val relayKey: RelayKey, val vapidKey: String)
 
 class ServerReply(
 	val outcome: ServerOutcome,
@@ -40,6 +42,9 @@ class ServerReply(
 	val state: RecordState? = null,
 	val fcmToken: String? = null,
 ) {
+	val answeredUnder: ServerKeys?
+		get() = keys.takeUnless { outcome is ServerOutcome.Retry }
+
 	companion object {
 		const val DONE = 0
 		const val RETRY = 1
@@ -52,6 +57,7 @@ class ServerReply(
 		const val REFUSED = 8
 		const val KEYS_CHANGED = 9
 		const val OUTDATED = 10
+		const val PAUSED = 11
 
 		const val MAX_SERVER_WAIT_MS = 10L * 60L * 1000L
 
@@ -84,6 +90,7 @@ class ServerReply(
 			REFUSED -> ServerOutcome.Refused
 			KEYS_CHANGED -> ServerOutcome.KeysChanged
 			OUTDATED -> ServerOutcome.Outdated
+			PAUSED -> ServerOutcome.Paused
 			else -> null
 		}
 

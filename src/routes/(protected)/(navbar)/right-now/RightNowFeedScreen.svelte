@@ -25,6 +25,7 @@
 	let list: ReturnType<typeof RightNowFeedList> | undefined = $state();
 	let sheetOpen = $state(false);
 	let labeledChip = $state(false);
+	let joinEndClearance = $state(0);
 
 	$effect(() => feed.attachView());
 
@@ -63,7 +64,13 @@
 	}
 </script>
 
-<main class="screen-nav-host">
+<main
+	class="screen-nav-host"
+	style:--scroll-to-top-end={joinEndClearance > 0
+		? `${joinEndClearance}px`
+		: null}
+>
+	<h1 class="sr-only">{t("shell.navBar.tabs.rightNow")}</h1>
 	<QuickFiltersBar contentClass="mx-auto w-full max-w-160">
 		<LocationChange />
 		<QuickFilters filters={feed.filters} />
@@ -106,5 +113,10 @@
 		bind:labeled={labeledChip}
 		class="bottom-nav-clear"
 	/>
-	<RightNowPostControls {ownPost} compact={labeledChip} bind:sheetOpen />
+	<RightNowPostControls
+		{ownPost}
+		compact={labeledChip}
+		bind:sheetOpen
+		onjoinendclearance={(px) => (joinEndClearance = px)}
+	/>
 </main>

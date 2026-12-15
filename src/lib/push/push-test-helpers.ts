@@ -110,11 +110,14 @@ export const failureLabels = {
 		"Too many setups already use this UnifiedPush address. Try another UnifiedPush app.",
 	relayEnrollmentExists:
 		"Open Grind’s server already has this setup. Try again.",
+	apnsRegistrationFailed: "Couldn’t register for notifications. Try again.",
 	relayStopped: "Fast Mode stopped working. Set it up again.",
 	relayStoppedAction: "Set up",
 	relayStoppedUnverified:
 		"Fast Mode stopped because Open Grind’s server failed its security check.",
 	relayStoppedOutdated: "Update Open Grind to keep Fast Mode notifications.",
+	relayStoppedServerChanged:
+		"Fast Mode is off because this version uses a different push server.",
 	relayUpdateAction: "Update",
 };
 
@@ -201,22 +204,21 @@ export const paired: RelayStatus = {
 	paired: true,
 	broken: null,
 	stopped: null,
-	alarmRaisedAt: null,
 };
 
 export const unpaired: RelayStatus = {
 	paired: false,
 	broken: null,
 	stopped: null,
-	alarmRaisedAt: null,
 };
 
 export function brokenBy(broken: RelayBreak): RelayStatus {
-	return { paired: true, broken, stopped: null, alarmRaisedAt: null };
+	return { paired: true, broken, stopped: null };
 }
 
 export const pushServer: PushServer = {
 	host: "push.opengrind.org",
+	official: true,
 	privacyPolicy: "https://opengrind.org/privacy#push-opengrind-org",
 };
 
