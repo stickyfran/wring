@@ -1189,7 +1189,6 @@ html {
 	[data-slot="message-bubble"] {
 		outline: 1px solid CanvasText;
 	}
->>>>>>> upstream/main
 }
 
 @supports not (
