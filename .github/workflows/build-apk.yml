@@ -40,7 +40,10 @@ jobs:
       - name: Locate Release APK
         id: find_apk
         run: |
-          APK_PATH=$(find src-tauri/gen/android/app/build/outputs/apk -path "*/release/*.apk" | head -n 1)
+          APK_PATH=$(find src-tauri/gen/android/app/build/outputs/apk/arm64/release -name "*arm64-v8a*.apk" | head -n 1)
+          if [ -z "$APK_PATH" ]; then
+            APK_PATH=$(find src-tauri/gen/android/app/build/outputs/apk/arm64/release -name "*.apk" | head -n 1)
+          fi
           echo "Found Release APK at: $APK_PATH"
           echo "apk_path=$APK_PATH" >> $GITHUB_OUTPUT
 
@@ -58,7 +61,7 @@ jobs:
             keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
           UNSIGNED_APK="${{ steps.find_apk.outputs.apk_path }}"
-          SIGNED_APK="open-grind-release.apk"
+          SIGNED_APK="open-grind-arm64-v8a-release.apk"
           "$APKSIGNER_BIN" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android --out "$SIGNED_APK" "$UNSIGNED_APK"
           echo "signed_apk=$SIGNED_APK" >> $GITHUB_OUTPUT
 
