@@ -1,10 +1,12 @@
 <script lang="ts">
+	import SiApple from "@icons-pack/svelte-simple-icons/icons/SiApple";
 	import SiFacebook from "@icons-pack/svelte-simple-icons/icons/SiFacebook";
 	import SiGoogle from "@icons-pack/svelte-simple-icons/icons/SiGoogle";
 	import { goto } from "$app/navigation";
 	import { toast } from "svelte-sonner";
 	import z from "zod";
 
+	import { googleSignInMode } from "#lib/api/google-handoff-state.svelte.ts";
 	import { callMethod } from "#lib/api/methods.ts";
 	import {
 		companionDisabled,
@@ -15,9 +17,7 @@
 		finishSignIn,
 		refusedCompanionMessage,
 		reportSignInFailure,
-		signInFlowEnded,
-		signInInProgress,
-		signInTimedOut,
+		reportSignInFlowFailure,
 		untrustedCompanionMessage,
 	} from "#lib/api/sign-in.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -39,12 +39,15 @@
 	} from "#lib/updates/manual-install.ts";
 	import RecaptchaHelperDialog from "./RecaptchaHelperDialog.svelte";
 
-	type OauthProvider = "google" | "facebook";
+	type OauthProvider = "google" | "facebook" | "apple";
 
 	const oauthProviders: Record<
 		OauthProvider,
 		{
-			method: "sign_in_with_google" | "sign_in_with_facebook";
+			method:
+				| "sign_in_with_google"
+				| "sign_in_with_facebook"
+				| "sign_in_with_apple";
 			label: string;
 			failures: Record<string, () => void>;
 		}
@@ -80,15 +83,16 @@
 					toast.error(t("auth.signIn.facebook.errors.unverified")),
 			},
 		},
-	};
-
-	const flowFailures: Record<string, (label: string) => void> = {
-		[signInInProgress]: (label) =>
-			toast.error(
-				t("auth.signIn.errors.inProgress", { provider: label }),
-			),
-		[signInFlowEnded]: () => toast.error(t("auth.signIn.errors.flowEnded")),
-		[signInTimedOut]: () => toast.error(t("auth.signIn.errors.timedOut")),
+		apple: {
+			method: "sign_in_with_apple",
+			label: "Apple",
+			failures: {
+				"apple-dialog-error": () =>
+					toast.error(t("auth.signIn.apple.errors.dialogError")),
+				"apple-unverified": () =>
+					toast.error(t("auth.signIn.apple.errors.unverified")),
+			},
+		},
 	};
 
 	let email = $state("");
@@ -250,6 +254,11 @@
 		openExternalLink(manualInstallHref(RECAPTCHA_COMPONENT));
 	}
 
+	function startGoogleSignIn() {
+		if (googleSignInMode() === "window") void goto("/auth/sign-in/google");
+		else void signInWith("google");
+	}
+
 	async function signInWith(provider: OauthProvider) {
 		if (submitting) return;
 		submitting = provider;
@@ -263,9 +272,12 @@
 					provider: label,
 				}),
 				onAuthFailure: (message) => {
-					const handle = failures[message] ?? flowFailures[message];
-					handle?.(label);
-					return handle !== undefined;
+					const handle = failures[message];
+					handle?.();
+					return (
+						handle !== undefined ||
+						reportSignInFlowFailure({ message, provider: label })
+					);
 				},
 			});
 		} finally {
@@ -344,7 +356,7 @@
 				class="w-full"
 				disabled={submitting !== false}
 				aria-busy={submitting === "google"}
-				onclick={() => signInWith("google")}
+				onclick={startGoogleSignIn}
 			>
 				{#if submitting === "google"}
 					<Spinner aria-hidden="true" />
@@ -367,6 +379,21 @@
 					<SiFacebook class="size-4" aria-hidden="true" />
 				{/if}
 				{t("auth.signIn.withFacebook")}
+			</Button>
+			<Button
+				type="button"
+				variant="outline"
+				class="w-full"
+				disabled={submitting !== false}
+				aria-busy={submitting === "apple"}
+				onclick={() => signInWith("apple")}
+			>
+				{#if submitting === "apple"}
+					<Spinner aria-hidden="true" />
+				{:else}
+					<SiApple class="size-4" aria-hidden="true" />
+				{/if}
+				{t("auth.signIn.withApple")}
 			</Button>
 		</Card.Footer>
 	</Card.Root>

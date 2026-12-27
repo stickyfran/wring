@@ -150,7 +150,8 @@
 			"otherTapsHint": "Shift+F10 or the next button offers the other taps"
 		},
 		"errors": {
-			"sendFailed": "Couldn’t send tap"
+			"sendFailed": "Couldn’t send tap",
+			"dailyLimit": "You can tap each profile once every 24 hours"
 		}
 	},
 	"onlineStatus": {
@@ -190,7 +191,8 @@
 		},
 		"reply": {
 			"sent": "Message sent"
-		}
+		},
+		"locked": "This profile is too far away for a free Grindr account"
 	},
 	"backButton": {
 		"a11y": {
@@ -323,6 +325,19 @@
 		"submit": "Submit report",
 		"errors": {
 			"sendFailed": "Couldn’t send report"
+		},
+		"childSafety": {
+			"button": "Report child safety concern",
+			"guide": {
+				"title": "Report a Child Safety Concern",
+				"howTo": "To report a user, open their profile or your chat with them and tap “{{button}}”. Grindr’s safety team reviews every report.",
+				"danger": "If a child is in immediate danger, contact your local police or emergency services.",
+				"contact": "Open Grind’s child safety contact:",
+				"standards": "Open Grind’s child safety standards",
+				"a11y": {
+					"description": "How to report a child safety concern in Open Grind."
+				}
+			}
 		},
 		"rightNowPost": {
 			"title": "Report Post",

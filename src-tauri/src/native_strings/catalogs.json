@@ -171,9 +171,12 @@
 	},
 	"catalogs": {
 		"en": {
+			"apple_sign_in_title": "Sign In with Apple",
 			"facebook_sign_in_title": "Sign In with Facebook",
 			"google_sign_in_title": "Sign In with Google",
 			"location_description": "Open Grind updates itself in place, so it has to run from {{folder}}.",
+			"location_failed": "Open Grind couldn’t move itself. Drag it into the Applications folder in Finder.",
+			"location_move": "Move to Applications",
 			"location_quit": "Quit",
 			"location_title": "Move Open Grind to Applications",
 			"predecessor_description": "An older version of Open Grind is still open. Quit it, then open Open Grind again.",
@@ -187,9 +190,12 @@
 			"webview_warning_title": "WebView may be too old"
 		},
 		"fr": {
+			"apple_sign_in_title": "Se connecter avec Apple",
 			"facebook_sign_in_title": "Se connecter avec Facebook",
 			"google_sign_in_title": "Connexion avec Google",
 			"location_description": "Open Grind se met à jour sur place ; il doit donc être exécuté à partir de {{folder}}.",
+			"location_failed": "Open Grind n’a pas pu se déplacer. Dans le Finder, faites-le glisser dans le dossier Applications.",
+			"location_move": "Déplacer dans Applications",
 			"location_quit": "Quitter",
 			"location_title": "Déplacer Open Grind dans Applications",
 			"predecessor_description": "Une ancienne version d’Open Grind est toujours ouverte. Quittez-la, puis réouvrez Open Grind.",
@@ -203,9 +209,12 @@
 			"webview_warning_title": "WebView est peut-être obsolète"
 		},
 		"ru": {
+			"apple_sign_in_title": "Вход с помощью Apple",
 			"facebook_sign_in_title": "Вход с помощью Facebook",
 			"google_sign_in_title": "Вход с помощью Google",
 			"location_description": "Open Grind обновляется автоматически, поэтому приложение необходимо запускать из {{folder}}.",
+			"location_failed": "Не удалось переместить Open Grind. Перетащите приложение в папку «Программы» в Finder.",
+			"location_move": "Переместить в «Программы»",
 			"location_quit": "Завершить",
 			"location_title": "Переместите Open Grind в папку «Программы»",
 			"predecessor_description": "Старая версия Open Grind все еще открыта. Завершите её, затем откройте Open Grind заново.",

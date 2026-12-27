@@ -1,11 +1,14 @@
 <script lang="ts">
 	import DotsThreeIcon from "phosphor-svelte/lib/DotsThreeIcon";
+	import { toast } from "svelte-sonner";
 
+	import { httpStatusOf } from "#lib/api/api-error.ts";
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import { sendTap } from "#lib/api/interest/taps.ts";
 	import TapIcon from "#lib/components/profile/TapIcon.svelte";
 	import Button from "#lib/components/ui/button/button.svelte";
 	import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
+	import { reachingProfile } from "#lib/grid/profile-reach.ts";
 	import { type MessageKey, t } from "#lib/i18n/index.ts";
 	import { TapType } from "#lib/model/interest/taps.ts";
 	import {
@@ -17,10 +20,12 @@
 		profileId,
 		tapType,
 		onTap,
+		onAlreadyTapped,
 	}: {
 		profileId: number;
 		tapType: TapType | null;
 		onTap: (tapType: TapType | null) => void;
+		onAlreadyTapped: () => void;
 	} = $props();
 
 	const hintId = $props.id();
@@ -49,9 +54,18 @@
 		sending = true;
 		try {
 			onTap(reaction);
-			await sendTap({ recipientId: profileId, tapType: reaction });
+			await reachingProfile({
+				profileId,
+				request: () =>
+					sendTap({ recipientId: profileId, tapType: reaction }),
+			});
 		} catch (error) {
 			console.error(error);
+			if (httpStatusOf(error) === 425) {
+				toast.error(t("profile.tap.errors.dailyLimit"));
+				onAlreadyTapped();
+				return;
+			}
 			showErrorToast({
 				label: t("profile.tap.errors.sendFailed"),
 				error,

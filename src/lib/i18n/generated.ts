@@ -5,6 +5,9 @@ export interface Messages {
 	"auth.passwordReset.signIn": undefined;
 	"auth.passwordReset.title": undefined;
 	"auth.passwordReset.unimplemented": { issueLink: string };
+	"auth.signIn.apple.errors.dialogError": undefined;
+	"auth.signIn.apple.errors.unverified": undefined;
+	"auth.signIn.apple.title": undefined;
 	"auth.signIn.captcha.errors.addonDisabled": undefined;
 	"auth.signIn.captcha.errors.addonUntrusted": undefined;
 	"auth.signIn.captcha.errors.credentialsOrRejected": undefined;
@@ -39,6 +42,8 @@ export interface Messages {
 	"auth.signIn.google.installButton.install": undefined;
 	"auth.signIn.google.installButton.installing": undefined;
 	"auth.signIn.google.installButton.verifying": undefined;
+	"auth.signIn.google.paste.browserSteps.copyToken": undefined;
+	"auth.signIn.google.paste.browserSteps.submit": { button: string };
 	"auth.signIn.google.paste.steps.copyToken": undefined;
 	"auth.signIn.google.paste.steps.submit": { button: string };
 	"auth.signIn.google.paste.token.label": undefined;
@@ -46,11 +51,13 @@ export interface Messages {
 	"auth.signIn.google.signingIn.description": undefined;
 	"auth.signIn.google.signingIn.title": undefined;
 	"auth.signIn.google.title": undefined;
+	"auth.signIn.google.window.description": undefined;
 	"auth.signIn.heading": undefined;
 	"auth.signIn.password.label": undefined;
 	"auth.signIn.signUp": undefined;
 	"auth.signIn.submit": undefined;
 	"auth.signIn.title": undefined;
+	"auth.signIn.withApple": undefined;
 	"auth.signIn.withFacebook": undefined;
 	"auth.signIn.withGoogle": undefined;
 	"auth.signUp.signIn": undefined;
@@ -354,6 +361,7 @@ export interface Messages {
 	"chat.message.profilePhotoReply.errors.openFailed": undefined;
 	"chat.message.reaction.a11y.fire": undefined;
 	"chat.message.status.notSent": undefined;
+	"chat.message.status.notSentOutOfReach": undefined;
 	"chat.message.status.readAt": { time: string };
 	"chat.message.status.sending": undefined;
 	"chat.message.status.sentAt": { time: string };
@@ -601,6 +609,7 @@ export interface Messages {
 	"feedback.apiError.connect": undefined;
 	"feedback.apiError.http": undefined;
 	"feedback.apiError.networkBlocked": undefined;
+	"feedback.apiError.outOfReach": undefined;
 	"feedback.apiError.requestBlocked": undefined;
 	"feedback.apiError.sessionStale": undefined;
 	"feedback.apiErrorDisplay.retryableFailure": undefined;
@@ -820,6 +829,7 @@ export interface Messages {
 	"profile.hivStatus.positiveUndetectable": undefined;
 	"profile.hivStatus.preferToDiscuss": undefined;
 	"profile.imageCarousel.a11y.photo": { position: string; total: string };
+	"profile.imageCarousel.locked": undefined;
 	"profile.imageCarousel.reply.sent": undefined;
 	"profile.item.a11y.profileLink": { name: string };
 	"profile.lookingFor.afterLabel.chat": undefined;
@@ -860,6 +870,13 @@ export interface Messages {
 	"profile.relationshipStatus.single": undefined;
 	"profile.report.a11y.reason": undefined;
 	"profile.report.blockHint": undefined;
+	"profile.report.childSafety.button": undefined;
+	"profile.report.childSafety.guide.a11y.description": undefined;
+	"profile.report.childSafety.guide.contact": undefined;
+	"profile.report.childSafety.guide.danger": undefined;
+	"profile.report.childSafety.guide.howTo": { button: string };
+	"profile.report.childSafety.guide.standards": undefined;
+	"profile.report.childSafety.guide.title": undefined;
 	"profile.report.details": undefined;
 	"profile.report.done": undefined;
 	"profile.report.errors.sendFailed": undefined;
@@ -919,6 +936,7 @@ export interface Messages {
 	"profile.tap.a11y.sent.friendly": undefined;
 	"profile.tap.a11y.sent.hot": undefined;
 	"profile.tap.a11y.sent.looking": undefined;
+	"profile.tap.errors.dailyLimit": undefined;
 	"profile.tap.errors.sendFailed": undefined;
 	"profile.topNav.a11y.navigation": undefined;
 	"profile.topNav.actionsMenu.a11y.trigger": undefined;
@@ -1402,6 +1420,8 @@ export interface Messages {
 	"updates.flow.errors.stopDownloadFailed": undefined;
 	"updates.flow.finishOtherInstall": undefined;
 	"updates.location.description": { folder: string };
+	"updates.location.failed": undefined;
+	"updates.location.move": undefined;
 	"updates.location.quit": undefined;
 	"updates.location.title": undefined;
 	"updates.push.errors.apnsRegistrationFailed": undefined;
@@ -1443,6 +1463,7 @@ export interface Messages {
 	"updates.stage.verifying": undefined;
 	"updates.toasts.a11y.stopDownload": undefined;
 	"updates.toasts.changelog": undefined;
+	"updates.toasts.downloadFromRelease": undefined;
 	"updates.toasts.manualInstall": undefined;
 	"updates.toasts.upToDate": undefined;
 	"updates.toasts.updatedTo": { tag: string };
@@ -1456,10 +1477,13 @@ export interface RichMessages {
 	"auth.signIn.google.continue.description": { companionLink: "tag" };
 	"auth.signIn.google.install.description": { companionLink: "tag" };
 	"auth.signIn.google.install.playDescription": { companionLink: "tag" };
+	"auth.signIn.google.paste.browserSteps.install": { extensionLink: "tag" };
+	"auth.signIn.google.paste.browserSteps.submit": { button: "placeholder" };
 	"auth.signIn.google.paste.steps.install": { companionLink: "tag" };
 	"auth.signIn.google.paste.steps.submit": { button: "placeholder" };
 	"auth.signIn.google.pasteManually": { pasteButton: "tag" };
 	"auth.signIn.google.useCompanion": { companionButton: "tag" };
+	"auth.signIn.google.useWindow": { windowButton: "tag" };
 	"auth.signUp.unimplemented": { issueLink: "placeholder" };
 	"browse.filters.tags.noMatches": { query: "placeholder" };
 	"browse.filters.withinDistance": { distance: "placeholder" };
@@ -1547,6 +1571,7 @@ export interface RichMessages {
 	"profile.miniCard.cappedUnreadCount": { cappedCount: "tag"; count: "count"; srOnly: "tag" };
 	"profile.miniCard.unreadCount": { count: "count"; srOnly: "tag" };
 	"profile.onlineStatus.lastOnline": { ago: "placeholder" };
+	"profile.report.childSafety.guide.howTo": { button: "placeholder" };
 	"profile.report.rightNowPost.awaitingModerationSince": { time: "placeholder" };
 	"profile.topNav.actionsMenu.idCopied": { id: "placeholder" };
 	"settings.account.unimplemented": { issueLink: "placeholder" };

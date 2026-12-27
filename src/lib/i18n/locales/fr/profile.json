@@ -150,7 +150,8 @@
 			"otherTapsHint": "Maj + F10 ou le bouton suivant affiche les autres taps"
 		},
 		"errors": {
-			"sendFailed": "Impossible d’envoyer le tap"
+			"sendFailed": "Impossible d’envoyer le tap",
+			"dailyLimit": "Vous pouvez envoyer un tap à chaque profil une fois toutes les 24 heures"
 		}
 	},
 	"onlineStatus": {
@@ -192,7 +193,8 @@
 		},
 		"reply": {
 			"sent": "Message envoyé"
-		}
+		},
+		"locked": "Ce profil est trop éloigné pour un compte Grindr gratuit"
 	},
 	"backButton": {
 		"a11y": {
@@ -336,6 +338,19 @@
 			"awaitingModerationSince": "{{time}} · En attente de modération",
 			"errors": {
 				"checkFailed": "Impossible de vérifier la présence d’un signalement précédent"
+			}
+		},
+		"childSafety": {
+			"button": "Signaler un problème lié à la sécurité des enfants",
+			"guide": {
+				"title": "Signaler un problème lié à la sécurité des enfants",
+				"howTo": "Pour signaler un utilisateur, ouvrez son profil ou votre conversation avec lui, puis appuyez sur « {{button}} ». L’équipe chargée de la sécurité de Grindr examine chaque signalement.",
+				"danger": "Si un enfant se trouve en danger immédiat, contactez la police locale ou les services d’urgence.",
+				"contact": "Contact chargé de la sécurité des enfants chez Open Grind :",
+				"standards": "Règles d’Open Grind relatives à la sécurité des enfants",
+				"a11y": {
+					"description": "Comment signaler un problème lié à la sécurité des enfants sur Open Grind."
+				}
 			}
 		}
 	},

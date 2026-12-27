@@ -41,7 +41,7 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         CFBundleShortVersionString: &shortVersion 0.1.0
-        CFBundleVersion: &bundleVersion "12000"
+        CFBundleVersion: &bundleVersion "13000"
     entitlements:
       path: open-grind_iOS/open-grind_iOS.entitlements
     scheme:
@@ -59,6 +59,7 @@ targets:
         EXCLUDED_ARCHS[sdk=iphoneos*]: x86_64
         COMPRESS_PNG_FILES: false
         STRIP_PNG_TEXT: false
+        OTHER_LDFLAGS: $(inherited) -Wl,-objc_stubs_small
         TARGETED_DEVICE_FAMILY: "1"
       groups: [app]
     dependencies:
@@ -70,9 +71,11 @@ targets:
       - sdk: CoreGraphics.framework
       - sdk: Metal.framework
       - sdk: MetalKit.framework
+      - sdk: PhotosUI.framework
       - sdk: QuartzCore.framework
       - sdk: Security.framework
       - sdk: UIKit.framework
+      - sdk: UserNotifications.framework
       - sdk: WebKit.framework
     preBuildScripts:
       - script: bun tauri ios xcode-script -v --platform ${PLATFORM_DISPLAY_NAME:?} --sdk-root ${SDKROOT:?} --framework-search-paths "${FRAMEWORK_SEARCH_PATHS:?}" --header-search-paths "${HEADER_SEARCH_PATHS:?}" --gcc-preprocessor-definitions "${GCC_PREPROCESSOR_DEFINITIONS:-}" --configuration ${CONFIGURATION:?} ${FORCE_COLOR} ${ARCHS:?}

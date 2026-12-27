@@ -65,6 +65,7 @@ class GridState {
 	#geohash: string | null = null;
 	#retargeted: string | null = null;
 	#stale = false;
+	#shownFrom = 0;
 	#resolvingIds = new Set<number>();
 	#firstPageIds = new Set<number>();
 	#generation = new Generation();
@@ -165,6 +166,14 @@ class GridState {
 			: Promise.resolve();
 	}
 
+	landedSince(time: number): boolean {
+		return (
+			!this.refreshFailed &&
+			this.paging.failure === null &&
+			this.#shownFrom >= time
+		);
+	}
+
 	attachView(): () => void {
 		this.viewActive = true;
 		untrack(() => {
@@ -205,6 +214,7 @@ class GridState {
 
 	#reset(): void {
 		this.items = [];
+		this.#shownFrom = 0;
 		this.nextPage = 0;
 		this.loading = true;
 		this.error = null;
@@ -315,6 +325,7 @@ class GridState {
 		},
 	): Promise<void> {
 		const generation = this.#generation.next();
+		const startedAt = Date.now();
 		this.#retargeted = null;
 		this.#stale = false;
 		try {
@@ -354,6 +365,7 @@ class GridState {
 			this.items = [...result.items, ...laterPages];
 			if (laterPages.length === 0) this.nextPage = result.nextPage;
 			this.paging.rearm();
+			this.#shownFrom = startedAt;
 			this.error = null;
 			this.loading = false;
 		} catch (err) {
@@ -386,7 +398,10 @@ export const gridState = new GridState();
 registerAccountCache({ reset: () => gridState.reset() });
 reconciler.subscribe(
 	(cause) => gridState.refreshOrDefer({ attended: cause === "resume" }),
-	{ onFoldedResume: () => gridState.catchUpOnResume() },
+	{
+		onFoldedResume: () => gridState.catchUpOnResume(),
+		landedSince: (time) => gridState.landedSince(time),
+	},
 );
 onProfileEdit(({ profileId, patch }) => {
 	if (patch.isFavorite === undefined) return;

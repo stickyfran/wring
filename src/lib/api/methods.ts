@@ -183,6 +183,10 @@ export const methods = {
 		request: z.undefined(),
 		response: sessionCredentialsSchema.nullable(),
 	},
+	sign_in_with_apple: {
+		request: z.undefined(),
+		response: signInResultSchema,
+	},
 	account_restriction: {
 		request: z.undefined(),
 		response: restrictionSchema.nullish(),
@@ -205,6 +209,10 @@ export const methods = {
 			"user-agent": z.string(),
 			"l-device-info": z.string(),
 		}),
+	},
+	set_api_language: {
+		request: z.object({ language: z.string(), region: z.string() }),
+		response: z.null(),
 	},
 	sign_out: {
 		request: z

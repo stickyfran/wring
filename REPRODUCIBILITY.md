@@ -8,6 +8,7 @@ The Linux, Windows, macOS and iOS recipes need a checkout with submodules — `g
     - [Trusting the build environment](#trusting-the-build-environment)
         - [Verifying Nix and flake.lock](#verifying-nix-and-flakelock)
         - [Verifying the Gradle wrapper jar](#verifying-the-gradle-wrapper-jar)
+    - [Rebuilds on GitHub](#rebuilds-on-github)
     - [Pinned inputs](#pinned-inputs)
     - [Android](#android)
     - [Linux](#linux)
@@ -38,6 +39,18 @@ shasum -a 256 src-tauri/gen/android/gradle/wrapper/gradle-wrapper.jar
 # -> ad16bca46cb71bb5887c546860d93992aeee35c1fdaf4a242b0a612375d937e0
 # Compare against Gradle's published checksums at https://gradle.org/release-checksums/#8.14.6
 ```
+
+## Rebuilds on GitHub
+
+GitHub rebuilds every release after v0.1.0-rc.2.1 from its signed tag in the [official mirror](https://github.com/open-grind/open-grind), macOS and iOS included. Releases are signed without this check. Once a release is published, GitHub compares the published files with its own builds and attests them only if they match. The IPA is attested separately and can follow later, because GitHub often has no Mac with Xcode 27 free.
+
+Check the attestation of a downloaded file with the [GitHub CLI](https://cli.github.com):
+
+```bash
+gh attestation verify /path/to/file --repo open-grind/open-grind
+```
+
+A valid attestation means that this file passed the comparison. The APKs and the macOS zip are signed after the build, so they are compared as described in [Android](#android) and [macOS](#macos).
 
 ## Pinned inputs
 
@@ -227,7 +240,7 @@ fi
 ## macOS
 
 - **Canonical builder:** macOS on Apple Silicon
-- **Official releases:** Built locally, not attested
+- **Official releases:** Built locally; releases after v0.1.0-rc.2.1 are also [rebuilt on GitHub](#rebuilds-on-github)
 - Cross-compilation table **for macOS builds**:
 
     |          | On x86_64 | on arm64    |
@@ -247,7 +260,7 @@ fi
     | `lipo`, `install_name_tool`, `codesign_allocate` | `flake.lock` (nixpkgs `cctools`)                           |
     | App icon (`Assets.car`, `icon.icns`)             | `src-tauri/icons/`, committed (`actool` output varies)     |
 
-Releases are signed with a Developer ID of the Apple team [KEYS.md](./KEYS.md) publishes and notarized by Apple. `--resign-ad-hoc` checks that a release is notarized, carries only the microphone entitlement in `src-tauri/macos.entitlements.plist` and requires that team, then removes the notarization ticket and signs the app ad-hoc with the pinned `rcodesign`, which turns it back into the zip a local build produces.
+Releases are signed with a Developer ID of the Apple team [KEYS.md](./KEYS.md) publishes and notarized by Apple. `--resign-ad-hoc` checks that a release holds nothing but the app, is notarized, carries only the microphone entitlement in `src-tauri/macos.entitlements.plist` and requires that team, then removes the notarization ticket and signs the app ad-hoc with the pinned `rcodesign`, which turns it back into the zip a local build produces.
 
 ```bash
 # 1. Reproduce the zip locally
@@ -275,7 +288,7 @@ fi
 ## iOS
 
 - **Canonical builder:** macOS on Apple Silicon with Xcode 27.0 (build 27A266a, iOS SDK build 24A430) selected by `xcode-select`
-- **Official releases:** Built locally, not attested. Only the sideload IPA can be compared byte for byte: Apple encrypts (FairPlay) and re-signs TestFlight and AltStore PAL builds
+- **Official releases:** Built locally; releases after v0.1.0-rc.2.1 are also [rebuilt on GitHub](#rebuilds-on-github). Only the sideload IPA can be compared byte for byte: Apple encrypts (FairPlay) and re-signs TestFlight and AltStore PAL builds
 - Cross-compilation table **for iOS builds**:
 
     |          | On x86_64 | on arm64    |
@@ -291,10 +304,14 @@ fi
     | Checkout path and `CARGO_HOME`                    | remapped to `/open-grind` and `/cargo` by `nix/common.nix` and `nix/ios.nix` |
     | `Info.plist`                                      | rewritten with sorted keys and without `BuildMachineOSBuild`                 |
     | Mach-O `LC_UUID`                                  | recomputed from the stripped binary, also in the archive's dSYM              |
+    | SwiftRs, the Swift package Tauri uses             | commit in `src-tauri/patches/tauri@2.11.6.patch`                             |
+    | Objective-C stubs                                 | `-objc_stubs_small` in `src-tauri/gen/apple/project.yml`                     |
     | Ad-hoc signature                                  | `flake.lock` (nixpkgs `rcodesign`)                                           |
     | Zip archive                                       | `flake.lock` (nixpkgs `zip`)                                                 |
     | `codesign_allocate`                               | `flake.lock` (nixpkgs `cctools`)                                             |
     | App icon (`Assets.car`)                           | `src-tauri/gen/apple/AppIcon/`, committed (`actool` output varies)           |
+
+Up to v0.1.0-rc.2.1, `ld` picks one of two equal entries for these stubs at random, so only about every second build matches the release. If yours doesn't, build again.
 
 The IPA is signed ad-hoc without entitlements, so sideloaders re-sign it with their own identity. It leaves out the notification service extension, which only works with Open Grind's push entitlement.
 

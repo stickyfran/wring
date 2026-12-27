@@ -149,7 +149,8 @@
 		"manualInstall": "La mise à jour est prête dans le Finder",
 		"updatedTo": "Mis à jour vers {{tag}}",
 		"changelog": "Appuyer pour voir les notes de version",
-		"upToDate": "Open Grind est à jour"
+		"upToDate": "Open Grind est à jour",
+		"downloadFromRelease": "Appuyer pour la télécharger depuis la page de la version"
 	},
 	"errors": {
 		"network": "Impossible de joindre le serveur de mise à jour",
@@ -241,6 +242,8 @@
 	"location": {
 		"title": "Déplacer Open Grind dans Applications",
 		"description": "Open Grind se met à jour sur place ; il doit donc être exécuté à partir de {{folder}}.",
-		"quit": "Quitter"
+		"quit": "Quitter",
+		"move": "Déplacer dans Applications",
+		"failed": "Open Grind n’a pas pu se déplacer. Dans le Finder, faites-le glisser dans le dossier Applications."
 	}
 }

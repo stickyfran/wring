@@ -61,6 +61,7 @@ Notes:
 - Open Grind switches to Slow Mode if you remove the UnifiedPush app, or if the server fails a security check.
 - Notifications [pause after the server restarts](/guides/push-service#when-notifications-pause), until Open Grind signs up again by itself.
 - Notifications about received taps work, as with the add-on.
+- To use your own server instead, see [Run your own push server](/guides/self-hosted-push).
 
 ## Windows
 
@@ -90,13 +91,24 @@ To change the sound or previews, go to iOS Settings → Notifications.
 
 ### Signed by the project {#ios-signed-by-the-project}
 
-For builds signed by the project, such as the TestFlight beta:
+For builds signed by the project, such as those from AltStore PAL and TestFlight:
 
 1. Go to **App Settings → Notifications**
 2. Turn on "Enable notifications" and allow notifications
-3. Choose "push.opengrind.org" and tap "Agree and continue"
+3. Read what the server processes and tap "Agree and continue"
 4. Wait for the setup to finish, up to a few minutes
+
+Open Grind turns notifications off if they stop working, for example when the server fails a security check. Turn them on again to repeat the setup.
 
 ### Signed by you {#ios-signed-by-you}
 
 For copies you sign yourself, for example with AltStore Classic, SideStore or Sideloadly, [install Open Grind Notifications](/guides/open-grind-notifications).
+
+This also applies if you sign with a paid Apple developer account. The paid account keeps your copy working for a year instead of 7 days, but the downloadable IPA has no notification permission of its own, so notifications still come through Open Grind Notifications.
+
+### Your own push server {#ios-your-own-push-server}
+
+You can also [run your own push server](/guides/self-hosted-push) and build Open Grind yourself. On iPhone, this works in two ways:
+
+- [With Open Grind Notifications](/guides/self-hosted-push#iphone-with-open-grind-notifications): push.opengrind.org still passes your notifications to Apple, but it can't read them
+- [With your own Apple developer account](/guides/self-hosted-push#iphone-with-your-own-apple-developer-account): notifications go from your server to Apple, without any Open Grind server

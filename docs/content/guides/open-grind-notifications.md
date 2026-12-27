@@ -8,13 +8,13 @@ title: "Open Grind Notifications"
 
 Open Grind Notifications is a free iPhone app that shows notifications for [Open Grind](/guides/download#ios), an open-source Grindr client that isn't affiliated with Grindr.
 
-You need it only if you sign Open Grind yourself, for example with AltStore Classic, SideStore or Sideloadly. Builds signed by the project, such as the TestFlight beta, [show notifications themselves](/guides/notifications#ios-signed-by-the-project).
+You need it only if you sign Open Grind yourself, for example with AltStore Classic, SideStore or Sideloadly. Builds signed by the project, such as those from AltStore PAL and TestFlight, [show notifications themselves](/guides/notifications#ios-signed-by-the-project).
 
 It works on iOS 16.4 or later and needs no account.
 
 ## Turn on notifications {#pair}
 
-1. Install Open Grind Notifications from the App Store or [TestFlight](https://testflight.apple.com/join/8buEYddV).
+1. Install Open Grind Notifications from [TestFlight](https://testflight.apple.com/join/8buEYddV).
 2. In Open Grind, go to **App Settings → Notifications**.
 3. Tap "Turn on" next to "Fast Mode".
 4. Tap "Agree and continue" and allow notifications.

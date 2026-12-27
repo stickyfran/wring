@@ -276,6 +276,7 @@ impl<D: Device> Relay<D> {
 			.prompt_deletion
 			.set(Box::new(move || relay.delete_orphans_promptly()))
 			.ok();
+		relay.ledger.unretire().ok();
 		relay.abandon_leftover_setup();
 		relay.leave_changed_server();
 		Some(relay)
@@ -526,15 +527,7 @@ pub(super) async fn status<D: Device>(device: &D) -> RelayStatus {
 	let _held = device.hold().await;
 	match reach(device) {
 		Reach::Ready(relay) => relay_status(relay, None),
-		Reach::NotApplicable | Reach::Unavailable => unpaired(),
-	}
-}
-
-fn unpaired() -> RelayStatus {
-	RelayStatus {
-		paired: false,
-		broken: None,
-		stopped: None,
+		Reach::NotApplicable | Reach::Unavailable => RelayStatus::UNPAIRED,
 	}
 }
 
@@ -863,16 +856,13 @@ pub(super) async fn drop_orphans<D: Device>(
 		.map_err(|Unwritten| PushError::Failed)
 }
 
-pub(super) async fn maintain<D: Device>(
-	device: &D,
-	trigger: CheckTrigger,
-) -> RelayStatus {
+pub(super) async fn maintain<D: Device>(device: &D, trigger: CheckTrigger) {
 	let _held = device.hold().await;
 	let Some(_flow) = flow_lock(device).await else {
-		return status_now(device);
+		return;
 	};
 	let Reach::Ready(relay) = reach(device) else {
-		return unpaired();
+		return;
 	};
 	relay.kill_switch.retried(None);
 	check(relay, trigger).await;
@@ -880,20 +870,21 @@ pub(super) async fn maintain<D: Device>(
 	tokens_settled(relay).await;
 	write_settings(relay);
 	schedule_refresh(relay);
-	relay_status(relay, taken_stop(relay))
 }
 
-fn status_now<D: Device>(device: &D) -> RelayStatus {
+pub(super) async fn maintain_for_app<D: Device>(device: &D) -> RelayStatus {
+	let _held = device.hold().await;
+	maintain(device, CheckTrigger::AppOpened).await;
 	match reach(device) {
-		Reach::Ready(relay) => relay_status(relay, None),
-		Reach::NotApplicable | Reach::Unavailable => unpaired(),
+		Reach::Ready(relay) => relay_status(relay, taken_stop(relay)),
+		Reach::NotApplicable | Reach::Unavailable => RelayStatus::UNPAIRED,
 	}
 }
 
 async fn tokens_settled<D: Device>(relay: &'static Relay<D>) {
 	let registrar = relay.registrar;
 	let device = relay.device.clone();
-	let answer = if registration_pending(relay.ledger) {
+	let answer = if registration_pending(relay) {
 		detached(&relay.device.spawner(), async move {
 			let _held = device.hold().await;
 			registrar.register().await
@@ -909,8 +900,10 @@ async fn tokens_settled<D: Device>(relay: &'static Relay<D>) {
 	within(TOKEN_WAIT, answer).await;
 }
 
-fn registration_pending<S: relay_protocol::Store>(ledger: &Ledger<S>) -> bool {
-	ledger.registration_due() && ledger.broken().is_none()
+fn registration_pending<D: Device>(relay: &Relay<D>) -> bool {
+	relay.device.choices().delivers()
+		&& relay.ledger.registration_due()
+		&& relay.ledger.broken().is_none()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1430,7 +1423,7 @@ fn schedule_refresh<D: Device>(relay: &Relay<D>) {
 		ledger.stop_retry_due(),
 		ledger.orphans_pending().then_some(now),
 		(!ledger.orphaned_records().is_empty()).then_some(soon),
-		registration_pending(ledger).then_some(soon),
+		registration_pending(relay).then_some(soon),
 		ledger
 			.paired()
 			.then(|| now.saturating_add(CHECK_EVERY_SECONDS)),
@@ -1510,7 +1503,7 @@ pub(super) async fn refreshed<D: Device>(device: &D) -> bool {
 	match reach(device) {
 		Reach::Ready(relay) => {
 			!relay.ledger.orphans_pending()
-				&& !registration_pending(relay.ledger)
+				&& !registration_pending(relay)
 				&& !relay.kill_switch.unfinished()
 		}
 		Reach::NotApplicable => true,

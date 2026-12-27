@@ -176,6 +176,7 @@
 							{medias}
 							profileId={profile?.profileId ?? row?.id}
 							own={ourProfile}
+							locked={profile?.profileType === "PARTIAL"}
 							onreply={profile && !ourProfile && active
 								? (reply) => {
 										if (active && !leaving)
@@ -254,6 +255,7 @@
 				tapType={profile.tapType}
 				{active}
 				onTap={(tapType) => profileState.setTap(tapType)}
+				onAlreadyTapped={() => profileState.refresh()}
 			/>
 		{/if}
 	{/if}

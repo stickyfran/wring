@@ -1,6 +1,7 @@
 /* eslint max-lines: ["error", { "max": 606, "skipBlankLines": true, "skipComments": true }] -- Keep the fetch snapshot beside its reconciliation. */
 
 import { createContext } from "svelte";
+import { SvelteSet } from "svelte/reactivity";
 
 import { showErrorToast } from "#lib/api/error-toast.ts";
 import { markConversationAsRead } from "#lib/api/messaging/conversations.ts";
@@ -103,9 +104,7 @@ export class ConversationState {
 		this.#releaseActive = conversations.setActive(conversationId);
 		void this.#initialLoad();
 
-		this.#unsubscribeReconcile = reconciler.subscribe(() =>
-			this.#reconcileMessages(),
-		);
+		this.#unsubscribeReconcile = reconciler.subscribe(() => this.refresh());
 
 		this.#wsPromises.push(
 			ws.on(
@@ -183,7 +182,7 @@ export class ConversationState {
 						)
 					)
 						return;
-					void this.#reconcileMessages();
+					void this.refresh();
 				},
 			),
 		);
@@ -191,13 +190,14 @@ export class ConversationState {
 			conversationId,
 			messages: () => this.messages,
 			commit: (messages) => this.#commitMessages(messages),
-			reconcile: () => this.#reconcileMessages(),
+			reconcile: () => this.refresh(),
 			paused: () => this.error !== null,
 		});
 	}
 
 	#wsPromises: Promise<() => void>[] = [];
 	#deliveries = new Deliveries();
+	#removedIds = new SvelteSet<string>();
 
 	#destroyed = false;
 	#refreshRequestedSinceFetchStart = false;
@@ -216,7 +216,7 @@ export class ConversationState {
 		this.#deliveries.discardFailed(this.messages);
 	}
 
-	async #reconcileMessages(): Promise<void> {
+	async refresh(): Promise<void> {
 		if (this.#destroyed) return;
 		const conv = this.#conversations.get?.(this.conversationId);
 		if (conv?.data.isBlocked) return;
@@ -237,13 +237,17 @@ export class ConversationState {
 			this.profile = result.profile;
 			this.error = null;
 
-			const { messages, fresh, changed } = mergeServerMessages({
-				local: this.messages,
-				server: result.messages,
-				localIdsAtFetchStart,
-			});
+			const { messages, fresh, changed, restartsPaging } =
+				mergeServerMessages({
+					local: this.messages,
+					server: result.messages.filter(
+						(m) => !this.#removedIds.has(m.messageId),
+					),
+					localIdsAtFetchStart,
+				});
 
 			this.#advanceLastRead(result.lastReadTimestamp);
+			if (restartsPaging) this.pageKey = result.pageKey;
 
 			if (!changed) {
 				this.#syncCache();
@@ -290,10 +294,6 @@ export class ConversationState {
 		void this.refresh();
 	}
 
-	refresh(): Promise<void> {
-		return this.#reconcileMessages();
-	}
-
 	retry(): void {
 		if (this.#destroyed) return;
 		void this.#initialLoad();
@@ -317,7 +317,7 @@ export class ConversationState {
 			if (isBlocked) {
 				return;
 			}
-			void this.#reconcileMessages();
+			void this.refresh();
 			return;
 		}
 		this.loading = true;
@@ -392,14 +392,19 @@ export class ConversationState {
 	async loadMore({
 		commit = (apply) => apply(),
 	}: { commit?: (apply: () => void) => void } = {}): Promise<void> {
-		if (this.loadingMore || this.pageKey === null) return;
+		const { pageKey } = this;
+		if (this.loadingMore || pageKey === null) return;
 		this.loadingMore = true;
 		try {
 			const result = await getConversation({
 				conversationId: this.conversationId,
-				pageKey: this.pageKey,
+				pageKey,
 			});
 			if (this.#destroyed) return;
+			if (this.pageKey !== pageKey) {
+				this.loadingMore = false;
+				return await this.loadMore({ commit });
+			}
 			commit(() => {
 				this.messages = removeDuplicateMessages([
 					...this.messages,
@@ -457,6 +462,7 @@ export class ConversationState {
 			void this.#deliverMessage(
 				this.#deliveries.track({
 					tempId: optimistic.messageId,
+					ref: crypto.randomUUID(),
 					draft,
 					replyToMessageId: replyToMessage?.messageId,
 				}),
@@ -485,11 +491,8 @@ export class ConversationState {
 		});
 	}
 
-	async #attemptSend({
-		tempId,
-		draft: { outbound },
-		replyToMessageId,
-	}: MessageDelivery): Promise<void> {
+	async #attemptSend(delivery: MessageDelivery): Promise<void> {
+		const { tempId } = delivery;
 		if (this.#destroyed) return;
 		const findOptimistic = () =>
 			this.messages.find((m) => m.messageId === tempId);
@@ -500,9 +503,7 @@ export class ConversationState {
 		try {
 			const sent = await sendBeforeSuspending({
 				toUserId: this.profile!.profileId,
-				message: outbound,
-				replyToMessageId,
-				ref: tempId.replace(/^pending-/, ""),
+				delivery,
 			});
 			this.#deliveries.delivered(tempId);
 			if (this.#destroyed) return;
@@ -586,38 +587,33 @@ export class ConversationState {
 		});
 	}
 
-	remove(messageId: string) {
-		const previewed =
-			previewedMessage(this.messages)?.messageId === messageId;
-
-		let revert = () => {};
+	remove(messageId: string): { revert: () => void } {
 		const index = this.messages.findIndex((m) => m.messageId === messageId);
 		const removed = this.messages[index];
-		if (removed) {
-			this.#deliveries.discard(messageId);
-			this.messages.splice(index, 1);
-			if (previewed) this.#updatePreview();
-			this.#syncCache();
-			const revertDeleteMessage = () => {
-				this.messages.splice(index, 0, removed);
-				if (previewed) this.#updatePreview(removed);
+		if (!removed) return { revert: () => {} };
+
+		const previewed =
+			previewedMessage(this.messages)?.messageId === messageId;
+		this.#deliveries.discard(messageId);
+		this.#removedIds.add(messageId);
+		this.messages.splice(index, 1);
+		if (previewed) this.#updatePreview();
+		this.#syncCache();
+		const conversation =
+			this.messages.length === 0
+				? this.#conversations.remove(this.conversationId)
+				: null;
+
+		return {
+			revert: () => {
+				conversation?.revert();
+				this.#removedIds.delete(messageId);
+				this.messages.push(removed);
+				this.#resortNewestFirst();
+				if (previewed) this.#updatePreview();
 				this.#syncCache();
-			};
-
-			const isOnly = this.messages.length === 0;
-			let revertDeleteConversation = () => {};
-			if (isOnly) {
-				({ revert: revertDeleteConversation } =
-					this.#conversations.remove(this.conversationId));
-			}
-
-			revert = () => {
-				revertDeleteConversation();
-				revertDeleteMessage();
-			};
-		}
-
-		return { revert };
+			},
+		};
 	}
 
 	reportRead({
@@ -661,8 +657,8 @@ export class ConversationState {
 	}): Promise<void> {
 		const msg = this.messages.find((m) => m.messageId === messageId);
 		if (!msg) return;
-		const optimistic = { reactionType, profileId: this.ourProfileId };
-		msg.reactions.push(optimistic);
+		msg.reactions.push({ reactionType, profileId: this.ourProfileId });
+		const optimistic = msg.reactions.at(-1);
 		this.#syncCache();
 		try {
 			await reactToMessage({
@@ -671,8 +667,7 @@ export class ConversationState {
 				reactionType,
 			});
 		} catch (err) {
-			const idx = msg.reactions.findIndex((r) => r === optimistic);
-			if (idx !== -1) msg.reactions.splice(idx, 1);
+			msg.reactions = msg.reactions.filter((r) => r !== optimistic);
 			if (!this.#destroyed) this.#syncCache();
 			throw err;
 		}

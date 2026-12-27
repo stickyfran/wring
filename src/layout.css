@@ -163,12 +163,12 @@
 }
 
 /* .photo-grid column-count thresholds, queried against the nearest
-   @container/photo-grid ancestor. Values are the former viewport breakpoints
-   (360/640/768/1024/1280) minus 2rem page padding (p-4) so full-page grids
-   keep the same column counts (modulo a classic scrollbar's width, which
+   @container/photo-grid ancestor. Values are viewport widths
+   (320/640/768/1024/1280) minus 2rem page padding (p-4) so full-page grids
+   change their column counts there (modulo a classic scrollbar's width, which
    viewport queries included but a container's content box does not). */
 @theme {
-	--container-grid3: 328px;
+	--container-grid3: 288px;
 	--container-grid4: 608px;
 	--container-grid5: 736px;
 	--container-grid6: 992px;
@@ -243,6 +243,7 @@ body {
 	-webkit-user-select: none;
 	-webkit-touch-callout: none;
 	--nav-height: 4rem;
+	--child-safety-bar-height: 4.5rem;
 	--slider-thumb-size: 1.5rem;
 	--selection-bar-height: 4.75rem;
 	--content-pb: calc(var(--nav-height) + var(--safe-area-bottom));
@@ -255,6 +256,11 @@ body {
 	text-rendering: geometricPrecision;
 	image-rendering: optimizeQuality;
 	shape-rendering: geometricPrecision;
+}
+
+:root[data-child-safety-bar],
+:root[data-child-safety-bar] body {
+	--nav-height: calc(4rem + var(--child-safety-bar-height));
 }
 
 :root[data-keyboard-shrinks-page],
@@ -838,8 +844,8 @@ textarea,
 	--bd-panel: blur(24px);
 	--bd-chip: blur(40px);
 	--photo-blur-pill: url(#photo-blur-pill-40);
-	--photo-blur-circle: url(#photo-blur-tile-6) url(#photo-blur-circle-40);
-	--photo-blur-circle-light: url(#photo-blur-tile-1) url(#photo-blur-circle-8);
+	--photo-blur-circle: url(#photo-blur-tile-2) blur(10cqw);
+	--photo-blur-circle-light: url(#photo-blur-tile-1) blur(8px);
 	--glass-controls-bg: rgba(0, 0, 0, 0.4);
 	--glass-controls-subdued-bg: rgba(0, 0, 0, 0.2);
 	--scrim: none;
@@ -850,7 +856,6 @@ textarea,
 	--bd-panel: blur(16px);
 	--bd-chip: blur(24px);
 	--photo-blur-pill: url(#photo-blur-pill-24);
-	--photo-blur-circle: url(#photo-blur-tile-6) url(#photo-blur-circle-24);
 	--bar-content-gap: 0.75rem;
 }
 

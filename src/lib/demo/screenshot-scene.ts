@@ -30,6 +30,8 @@ export type MethodFault = { command: string } & (
 );
 
 export type DemoProfilePatch = {
+	profileType?: string | null;
+	medias?: [];
 	isNew?: boolean;
 	isVisiting?: boolean;
 	onlineUntil?: number | null;
@@ -113,6 +115,11 @@ export type ScreenshotHooks = {
 	updateProblem: (problem: {
 		component: UpdateComponent;
 		key: PlainMessageKey;
+	}) => void;
+	updateInstallFailed: (failure: {
+		component: UpdateComponent;
+		key: PlainMessageKey;
+		tag: string | null;
 	}) => void;
 	scan: () => ViewScan;
 	recordSourceLayout: () => void;
