@@ -8,7 +8,6 @@
 	import NotificationCategoriesSetting from "./NotificationCategoriesSetting.svelte";
 	import NotificationMasterSetting from "./NotificationMasterSetting.svelte";
 	import NotificationModeSetting from "./NotificationModeSetting.svelte";
-	import NotificationNtfySetting from "./NotificationNtfySetting.svelte";
 
 	const helperStateHere = $derived.by((): Promise<HelperState> => {
 		switch (currentPlatform()) {
@@ -28,7 +27,6 @@
 	{#if offersDeliveryModes()}
 		<NotificationModeSetting />
 	{/if}
-	<NotificationNtfySetting />
 	<NotificationCategoriesSetting />
 {:else}
 	{#await helperStateHere then stateHere}

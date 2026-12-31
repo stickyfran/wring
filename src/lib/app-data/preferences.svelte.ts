@@ -43,9 +43,6 @@ const preferencesSchema = z.object({
 	stayOnline: z.boolean().default(true),
 	systemUnitsPending: z.boolean().default(false),
 	units: unitSystemSchema.default("metric"),
-	ntfyEnabled: z.boolean().default(false),
-	ntfyServer: z.string().default("https://ntfy.sh"),
-	ntfyTopic: z.string().default(""),
 });
 
 export type Preferences = z.infer<typeof preferencesSchema>;

@@ -272,17 +272,11 @@ pub async fn request_notification_permission(
 	call(app, "requestNotificationPermission", ()).await
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct AnnouncementPayload {
-	announcement: Announcement,
-}
-
 pub async fn notify(
-	app: &AppHandle,
-	announcement: Announcement,
+	_app: &AppHandle,
+	_announcement: Announcement,
 ) -> Result<(), PushError> {
-	run(app, "notify", AnnouncementPayload { announcement }).await
+	Err(PushError::UnsupportedPlatform)
 }
 
 pub async fn take_deeplink(
@@ -297,26 +291,6 @@ pub async fn deeplink_pending(app: &AppHandle) -> Result<bool, PushError> {
 	call::<DeeplinkPendingResponse>(app, "deeplinkPending", ())
 		.await
 		.map(|response| response.pending)
-}
-
-pub async fn ntfy_settings(
-	app: &AppHandle,
-) -> Result<super::NtfySettings, PushError> {
-	call::<super::NtfySettings>(app, "ntfySettings", ()).await
-}
-
-pub async fn set_ntfy_settings(
-	app: &AppHandle,
-	settings: super::NtfySettings,
-) -> Result<(), PushError> {
-	run(app, "setNtfySettings", settings).await
-}
-
-pub async fn send_test_ntfy(
-	app: &AppHandle,
-	settings: super::NtfySettings,
-) -> Result<(), PushError> {
-	run(app, "sendTestNtfy", settings).await
 }
 
 pub fn watch(

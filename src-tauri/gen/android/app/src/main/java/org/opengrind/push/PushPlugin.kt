@@ -55,27 +55,6 @@ internal class ConversationArgs {
 }
 
 @InvokeArg
-internal class NtfySettingsArgs {
-	var enabled: Boolean = false
-	var server: String = "https://ntfy.sh"
-	var topic: String = ""
-}
-
-@InvokeArg
-internal class AnnouncementData {
-	var title: String = ""
-	var body: String = ""
-	var deeplink: String = ""
-	var tag: String = ""
-	var category: String = "messages"
-}
-
-@InvokeArg
-internal class AnnouncementArgs {
-	lateinit var announcement: AnnouncementData
-}
-
-@InvokeArg
 internal class SourceArgs {
 	var source: String? = null
 }
@@ -332,69 +311,6 @@ class PushPlugin(private val activity: Activity) : Plugin(activity) {
 	@Command
 	fun deeplinkPending(invoke: Invoke) =
 		invoke.resolve(JSObject().apply { put("pending", PushEvents.deeplinkPending()) })
-
-	@Command
-	fun ntfySettings(invoke: Invoke) {
-		invoke.resolve(
-			JSObject().apply {
-				put("enabled", PushSettings.ntfyEnabled(activity))
-				put("server", PushSettings.ntfyServer(activity))
-				put("topic", PushSettings.ntfyTopic(activity))
-			},
-		)
-	}
-
-	@Command
-	fun setNtfySettings(invoke: Invoke) {
-		val args = invoke.parseArgs(NtfySettingsArgs::class.java)
-		PushSettings.setNtfyEnabled(activity, args.enabled)
-		PushSettings.setNtfyServer(activity, args.server)
-		PushSettings.setNtfyTopic(activity, args.topic)
-		invoke.resolve()
-	}
-
-	@Command
-	fun sendTestNtfy(invoke: Invoke) {
-		val args = invoke.parseArgs(NtfySettingsArgs::class.java)
-		Thread({
-			val result = NtfySender.sendTest(args.server, args.topic)
-			if (result.isSuccess) {
-				invoke.resolve(JSObject().apply { put("success", true) })
-			} else {
-				invoke.reject(result.exceptionOrNull()?.message ?: "Failed to send ntfy notification")
-			}
-		}, "opengrind-ntfy-test").start()
-	}
-
-	@Command
-	fun notify(invoke: Invoke) {
-		if (!PushSettings.notificationsEnabled(activity)) {
-			invoke.resolve()
-			return
-		}
-		val args = invoke.parseArgs(AnnouncementArgs::class.java)
-		val ann = args.announcement
-		val kind = if (ann.category == "taps") PushKind.Tap else PushKind.Message
-
-		if (PushSettings.ntfyEnabled(activity)) {
-			val server = PushSettings.ntfyServer(activity)
-			val topic = PushSettings.ntfyTopic(activity)
-			val tag = if (kind == PushKind.Message) "speech_balloon" else "sparkles"
-			NtfySender.sendPayload(server, topic, ann.title, ann.body, tag, ann.deeplink)
-		}
-
-		if (PushSettings.categoryEnabled(activity, kind) && PushNotifier.notificationsPermitted(activity)) {
-			PushNotifier.showLocalNotification(
-				activity,
-				ann.title,
-				ann.body,
-				ann.tag,
-				ann.deeplink,
-				kind,
-			)
-		}
-		invoke.resolve()
-	}
 
 	private fun offerDeeplink(intent: Intent?) {
 		val deeplink = intent?.getStringExtra(PushNotifier.EXTRA_DEEPLINK) ?: return

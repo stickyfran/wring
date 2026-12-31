@@ -69,15 +69,6 @@ export const push = {
 	setMode: vi.fn(settled),
 	setNotificationsEnabled: vi.fn(settled),
 	setPushCategory: vi.fn(settled),
-	getNtfySettings: vi.fn(() =>
-		Promise.resolve({
-			enabled: false,
-			server: "https://ntfy.sh",
-			topic: "",
-		}),
-	),
-	setNtfySettings: vi.fn(settled),
-	sendTestNtfy: vi.fn(settled),
 	unregisterRelay: vi.fn(settled),
 };
 
@@ -193,11 +184,6 @@ export async function resetNotificationsPage(): Promise<void> {
 	});
 	push.mintPushToken.mockResolvedValue(token);
 	push.pushCategories.mockResolvedValue(categories());
-	push.getNtfySettings.mockResolvedValue({
-		enabled: false,
-		server: "https://ntfy.sh",
-		topic: "",
-	});
 	account.getPushSettings.mockResolvedValue({ tapPushNotification: true });
 	const { notificationCategories } =
 		await import("#lib/push/categories.svelte.ts");

@@ -13,8 +13,6 @@ import {
 	notificationModeSchema,
 	type NotificationPermission,
 	notificationPermissionSchema,
-	type NtfySettings,
-	ntfySettingsSchema,
 	type PushCategory,
 	type PushCategoryName,
 	pushCategorySchema,
@@ -233,73 +231,4 @@ export async function watchPush(
 		if (signal.success) handler(signal.data);
 	};
 	await invoke("push_watch", { onEvent });
-}
-
-export async function getNtfySettings(): Promise<NtfySettings> {
-	if (currentPlatform() === "android") {
-		try {
-			return ntfySettingsSchema.parse(await invoke("push_ntfy_settings"));
-		} catch (error) {
-			console.warn(
-				"Could not read android push ntfy settings, falling back to preferences",
-				error,
-			);
-		}
-	}
-	const { preferencesSnapshot } =
-		await import("#lib/app-data/preferences.svelte.ts");
-	const prefs = preferencesSnapshot();
-	return {
-		enabled: prefs.ntfyEnabled,
-		server: prefs.ntfyServer,
-		topic: prefs.ntfyTopic,
-	};
-}
-
-export async function setNtfySettings(settings: NtfySettings): Promise<void> {
-	const { setPreferences } =
-		await import("#lib/app-data/preferences.svelte.ts");
-	await setPreferences({
-		ntfyEnabled: settings.enabled,
-		ntfyServer: settings.server,
-		ntfyTopic: settings.topic,
-	});
-	if (currentPlatform() === "android") {
-		try {
-			await invoke("push_set_ntfy_settings", { settings });
-		} catch (error) {
-			console.warn(
-				"Could not save ntfy settings to android plugin",
-				error,
-			);
-		}
-	}
-}
-
-export async function sendTestNtfy(settings?: NtfySettings): Promise<void> {
-	const cfg = settings ?? (await getNtfySettings());
-	if (currentPlatform() === "android") {
-		await invoke("push_send_test_ntfy", { settings: cfg });
-		return;
-	}
-	const baseUrl = cfg.server.trim().replace(/\/+$/, "");
-	const topicClean = cfg.topic.trim().replace(/^\/+/, "");
-	if (!baseUrl || !topicClean) {
-		throw new Error("Server URL and topic cannot be empty");
-	}
-	const url = `${baseUrl}/${topicClean}`;
-	const res = await fetch(url, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({
-			topic: topicClean,
-			title: "Open - Test Notification",
-			message:
-				"ntfy push notifications are working without Google Services!",
-			priority: 4,
-			tags: ["white_check_mark", "open"],
-			click: "opengrind://chat",
-		}),
-	});
-	if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }

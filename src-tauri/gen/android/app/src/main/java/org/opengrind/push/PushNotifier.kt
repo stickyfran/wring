@@ -137,35 +137,6 @@ object PushNotifier {
 		PushKind.Tap -> TAPS_CHANNEL
 	}
 
-	fun showLocalNotification(
-		context: Context,
-		title: String,
-		body: String,
-		tag: String,
-		deeplink: String,
-		kind: PushKind = PushKind.Message,
-	) {
-		createChannels(context)
-		val channel = channelOf(kind)
-		val id = tag.hashCode()
-
-		val notification = NotificationCompat.Builder(context, channel)
-			.setSmallIcon(R.drawable.ic_launcher_foreground)
-			.setContentTitle(title)
-			.setContentText(body)
-			.setStyle(NotificationCompat.BigTextStyle().bigText(body))
-			.setPriority(NotificationCompat.PRIORITY_HIGH)
-			.setCategory(NotificationCompat.CATEGORY_MESSAGE)
-			.setAutoCancel(true)
-			.setContentIntent(openIntent(context, id, deeplink))
-			.build()
-
-		try {
-			NotificationManagerCompat.from(context).notify(channel, id, notification)
-		} catch (_: SecurityException) {
-		}
-	}
-
 	private fun notify(
 		context: Context,
 		batch: List<PushDecision.Notify>,
@@ -173,13 +144,8 @@ object PushNotifier {
 	): PostedCard? {
 		val decision = batch.maxBy(PushDecision.Notify::timestamp)
 		if (!PushSettings.notificationsEnabled(context)) return null
-		if (!PushSettings.categoryEnabled(context, decision.kind)) return null
-
-		if (PushSettings.ntfyEnabled(context)) {
-			NtfySender.send(context, decision)
-		}
-
 		if (!notificationsPermitted(context)) return null
+		if (!PushSettings.categoryEnabled(context, decision.kind)) return null
 		createChannels(context)
 		val channel = channelOf(decision.kind)
 		val id = decision.postedId
