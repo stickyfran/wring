@@ -9,18 +9,37 @@ const SCOPE: &str = "public_profile,email";
 const REDIRECT_URI: &str = "https://web.grindr.com/";
 const REDIRECT_HOST: &str = "web.grindr.com";
 const REDIRECT_PATH: &str = "/";
+#[cfg(any(target_os = "android", test))]
+const BROWSER_REDIRECT_URI: &str = "fbconnect://cct.org.opengrind";
 
 /// Matched verbatim by the frontend; Meta's own wording only reaches the log.
 pub const DIALOG_ERROR: &str = "facebook-dialog-error";
 pub const HANDOFF_REFUSED: &str = "facebook-handoff-refused";
 pub const UNVERIFIED: &str = "facebook-unverified";
 
+#[cfg(any(target_os = "android", test))]
+pub const BROWSER_UNAVAILABLE: &str = "browser-unavailable";
+#[cfg(any(target_os = "android", test))]
+pub const BROWSER_CANCELLED: &str = "browser-cancelled";
+
 pub fn dialog_url(state: &str) -> Result<Url, AppError> {
+	dialog_returning_to(REDIRECT_URI, state)
+}
+
+#[cfg(any(target_os = "android", test))]
+pub fn browser_dialog_url(state: &str) -> Result<Url, AppError> {
+	dialog_returning_to(BROWSER_REDIRECT_URI, state)
+}
+
+fn dialog_returning_to(
+	redirect_uri: &str,
+	state: &str,
+) -> Result<Url, AppError> {
 	Url::parse_with_params(
 		DIALOG_URL,
 		&[
 			("client_id", APP_ID),
-			("redirect_uri", REDIRECT_URI),
+			("redirect_uri", redirect_uri),
 			("response_type", "token"),
 			("scope", SCOPE),
 			("display", "popup"),
@@ -106,6 +125,56 @@ mod tests {
 		assert_eq!(
 			param(&dialog_url("st4te").unwrap(), "redirect_uri").as_deref(),
 			Some(REDIRECT_URI)
+		);
+	}
+
+	#[test]
+	fn the_browser_redirect_opens_the_activity_the_manifest_declares() {
+		use crate::pin_support::{kotlin_constant, xml_attribute, MANIFEST};
+
+		let built = browser_dialog_url("st4te").unwrap();
+		let redirect = param(&built, "redirect_uri").unwrap();
+		let link = MANIFEST
+			.split_once(
+				"\"org.opengrind.facebookoauth.FacebookRedirectActivity\"",
+			)
+			.and_then(|(_, activity)| activity.split_once("</activity>"))
+			.and_then(|(activity, _)| activity.split_once("<data"))
+			.map(|(_, link)| link)
+			.expect("the redirect activity declares its link");
+		let declared = format!(
+			"{}://{}",
+			xml_attribute(link, "android:scheme").unwrap(),
+			xml_attribute(link, "android:host").unwrap()
+		);
+		assert_eq!(redirect, declared);
+
+		let file = "FacebookOauthPlugin.kt";
+		let plugin = include_str!(
+			"../../../gen/android/app/src/main/java/org/opengrind/facebookoauth/FacebookOauthPlugin.kt"
+		);
+		assert_eq!(
+			kotlin_constant(plugin, file, "ERROR_UNAVAILABLE"),
+			BROWSER_UNAVAILABLE
+		);
+		assert_eq!(
+			kotlin_constant(plugin, file, "ERROR_CANCELLED"),
+			BROWSER_CANCELLED
+		);
+	}
+
+	#[test]
+	fn the_browser_redirect_carries_the_token_back() {
+		let redirect = url(
+			"fbconnect://cct.org.opengrind/?#access_token=EAAtok&expires_in=6805&state=st4te",
+		);
+		assert_eq!(
+			result_from_redirect(&redirect, "st4te"),
+			Some(Ok("EAAtok".into()))
+		);
+		assert_eq!(
+			result_from_redirect(&redirect, "other"),
+			Some(Err(UNVERIFIED.into()))
 		);
 	}
 

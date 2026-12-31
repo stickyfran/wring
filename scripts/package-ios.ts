@@ -2,6 +2,7 @@ import { $ } from "bun";
 
 import { verifyIpa } from "./ios/ipa";
 import { uploadBlocker } from "./ios/release-checkout";
+import { appleVersion } from "./lib/apple-version";
 import { XCRUN } from "./lib/xcrun";
 
 const root = Bun.fileURLToPath(new URL("..", import.meta.url)).replace(
@@ -135,11 +136,18 @@ if (uploads && blocker !== null) {
 }
 const key = await appStoreConnectKey();
 const bundleVersion: string = bundle.iOS.bundleVersion;
+const { version } = await Bun.file(`${root}/src-tauri/tauri.conf.json`).json();
+const shortVersion = appleVersion({ version, code: Number(bundleVersion) });
 
 await archiveWithEntitlements();
 await exportForAppStoreConnect(key);
-await verifyIpa({ ipa: IPA, bundleVersion, distribution: "testflight" });
-console.log(`built ${IPA} (CFBundleVersion ${bundleVersion})`);
+await verifyIpa({
+	ipa: IPA,
+	shortVersion,
+	bundleVersion,
+	distribution: "testflight",
+});
+console.log(`built ${IPA} (${shortVersion}, build ${bundleVersion})`);
 
 const uploadCommand = [
 	...XCRUN,

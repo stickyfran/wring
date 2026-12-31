@@ -4,8 +4,8 @@ export LC_ALL=C
 
 readonly tag_key=036F7D224297D873A4FCE9DA299E9A450132A28C
 readonly forge=https://git.opengrind.org/open-grind/open-grind
-readonly api=https://git.opengrind.org/api/v1/repos/open-grind/open-grind
 readonly mirror=https://github.com/open-grind/open-grind
+readonly api=https://git.opengrind.org/api/v1/repos/open-grind/open-grind
 
 export OPEN_GRIND_MINISIGN_KEY="${OPEN_GRIND_MINISIGN_KEY:-$HOME/.config/open-grind/RWReleaseOpenGrindurRQcmR+NovOaU5IEU3LM5l6TcXJvOGYw2m4O+/minisign.key}"
 export OPEN_GRIND_KEYSTORE_PROPERTIES="${OPEN_GRIND_KEYSTORE_PROPERTIES:-$HOME/.config/open-grind/keystore.properties}"
@@ -108,7 +108,7 @@ logged_checksums() {
 		curl -fsS "$api/actions/jobs/$job/logs" | sed -nE "s/^[^ ]+ ([0-9a-f]{64}  open-grind-$tag-[^ ]+)$/\1/p" || fail "the log of $name can't be read"
 	done | sort
 }
-for provider in cherry vultr hetzner scaleway gcore; do
+for provider in vultr hetzner scaleway gcore; do
 	case "$provider" in
 	scaleway | gcore)
 		names=("build-linux-arm64 ($provider)")
@@ -136,6 +136,12 @@ mv "$work/${macos##*/}" "$work/builds/"
 cp "$ipa" "$work/builds/"
 built=$(TZ=UTC zipinfo -T "$work/builds/${ipa##*/}" | awk '$7 ~ /^[0-9]+[.][0-9]+$/ { print $7 }' | sort -u) || true
 [ "$built" = "$(jq -nr "$epoch + $epoch % 2 | strftime(\"%Y%m%d.%H%M%S\")")" ] || fail "$ipa is not built from $tag"
+
+logged=$(logged_checksums build-apple)
+built=$( (cd "$root/src-tauri/target/release/ad-hoc" && sha256sum -- "${macos##*/}") && (cd "$work/builds" && sha256sum -- "${ipa##*/}"))
+built=$(sort <<<"$built")
+diff <(echo "$logged") <(echo "$built") || fail "build-apple built another macOS zip or IPA"
+echo "── build-apple built the same macOS zip and IPA"
 
 with_passphrase() {
 	if [ "$prompt_each" -eq 1 ]; then
@@ -188,28 +194,48 @@ done
 with_passphrase minisign -S -s "$OPEN_GRIND_MINISIGN_KEY" -m "$release/SHA256SUMS"
 check_signature "$release/SHA256SUMS"
 
+signatures=$(for name in android{,-arm64-v8a,-armeabi-v7a,-x86_64,-x86}.apk ios.ipa linux-{arm64,x86_64}.deb linux-{arm64,x86_64}.AppImage macos.zip windows-{arm64,x86_64}.exe; do
+	echo "- [open-grind-$tag-$name.minisig]($forge/releases/download/$tag/open-grind-$tag-$name.minisig)"
+done)
+reproduced=$(jq -r '
+	{"build-android": "Android", "build-linux": "Linux x86_64", "build-linux-arm64": "Linux arm64", "build-windows-x64": "Windows x86_64", "build-windows-arm64": "Windows arm64"} as $labels
+	| [.[] | (.name | capture("^(?<build>build-[a-z0-9-]+) \\((?<provider>[a-z]+)\\)$")) + {url: (.html_url | sub("/attempt/[0-9]+$"; ""))}]
+	| group_by(.provider)
+	| map("\(.[0].provider | (.[:1] | ascii_upcase) + .[1:]) (\(map("[\($labels[.build])](\(.url))") | join(", ")))")
+	| join(", ")' <<<"$jobs")
 cat >"$release/notes.md" <<NOTES
+## Install
+
+Follow instructions at [opengrind.org/download](https://opengrind.org/download).
+
 ---
 
+**Report all issues to [Forgejo issues]($forge/issues). Ask questions in the [Matrix chat room](https://matrix.to/#/#general:opengrind.org)**.
+
 <details>
-<summary>Minisign signature</summary>
 
-Signed with [the Open Grind release key]($forge/src/branch/main/KEYS.md#release-signing)
+<summary>Verify release signature (optional)</summary>
 
-\`\`\`
-$(cat "$release/SHA256SUMS")
-\`\`\`
+Release signature proves a certain file was built by Open Grind's developers and has not been tampered with. This step requires a computer and [Minisign](https://jedisct1.github.io/minisign/) installed on it.
 
-Download SHA256SUMS and SHA256SUMS.minisig next to the file you want to check:
+$signatures
 
 \`\`\`bash
-minisign -Vm SHA256SUMS -P $release_key &&
-  sha256sum --ignore-missing -c SHA256SUMS
+# Download both the file and its .minisig into the same folder.
+file=open-grind-$tag-android.apk   # or -macos.zip, -windows-x86_64.exe, ...
+
+# Official Minisign key: $forge/src/branch/main/KEYS.md#release-signing
+if minisign -Vm "\$file" -P $release_key; then
+  echo "✓ signature valid and verified"
+else
+  echo "✗ signature invalid, do not install this" >&2
+  exit 1
+fi
 \`\`\`
 
-</details>
+Android, Linux and Windows builds were independently [reproduced]($forge/src/branch/main/REPRODUCIBILITY.md) by: $reproduced. [GitHub Actions]($mirror/actions/workflows/reproduce.yml?query=branch%3A$tag) rebuilds every platform on its own and [attests]($mirror/attestations) the files if they match.
 
-> Builds were independently [reproduced]($forge/src/branch/main/REPRODUCIBILITY.md) by: [Cherry Servers, Vultr, Hetzner, Scaleway and Gcore]($forge_run) (Android, Linux and Windows). [GitHub Actions]($mirror/actions/workflows/reproduce.yml?query=branch%3A$tag) rebuilds every platform on its own and [attests]($mirror/attestations) the files if they match.
+</details>
 NOTES
 
 mv "$release" "$out"

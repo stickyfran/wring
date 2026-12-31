@@ -2,7 +2,7 @@
 	import XIcon from "phosphor-svelte/lib/XIcon";
 	import type { Component, Snippet } from "svelte";
 
-	import { Button } from "#lib/components/ui/button/index.ts";
+	import ToastCloseButton from "#lib/components/shared/ToastCloseButton.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { activatesWithoutPointer } from "#lib/util/activate-without-pointer.ts";
 
@@ -14,6 +14,7 @@
 		onActivate,
 		onCancel,
 		onClose,
+		closeToast,
 		children,
 	}: {
 		icon: Component<{ weight?: "fill"; class?: string }>;
@@ -23,6 +24,7 @@
 		onActivate?: () => void;
 		onCancel?: () => void;
 		onClose?: () => void;
+		closeToast?: () => void;
 		children?: Snippet;
 	} = $props();
 
@@ -31,9 +33,13 @@
 	let card = $state<HTMLDivElement | null>(null);
 	let pressedAt: { x: number; y: number } | null = null;
 
+	const close = $derived(onClose ?? closeToast);
 	const surface = $derived([
 		"flex w-full items-center gap-3 rounded-2xl border p-4 text-start",
-		{ "pe-14": onClose !== undefined },
+		{
+			"pe-14": onClose !== undefined,
+			"can-hover:pe-14": closeToast !== undefined,
+		},
 		tone === "error"
 			? "border-destructive bg-destructive text-background"
 			: "border-border bg-popover",
@@ -120,14 +126,6 @@
 		{@render content()}
 	</div>
 {/if}
-{#if onClose}
-	<Button
-		variant="secondary"
-		size="icon-sm"
-		aria-label={t("shell.toaster.a11y.close")}
-		class="absolute end-3 top-1/2 size-8 -translate-y-1/2 transition-none"
-		onclick={onClose}
-	>
-		<XIcon />
-	</Button>
+{#if close}
+	<ToastCloseButton onclick={close} />
 {/if}

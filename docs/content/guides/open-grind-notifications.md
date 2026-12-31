@@ -14,7 +14,7 @@ It works on iOS 16.4 or later and needs no account.
 
 ## Turn on notifications {#pair}
 
-1. Install Open Grind Notifications from [TestFlight](https://testflight.apple.com/join/8buEYddV).
+1. Install Open Grind Notifications from [TestFlight](https://testflight.apple.com/join/8buEYddV) (unavailable).
 2. In Open Grind, go to **App Settings → Notifications**.
 3. Tap "Turn on" next to "Fast Mode".
 4. Tap "Agree and continue" and allow notifications.

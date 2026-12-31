@@ -12,9 +12,9 @@ import java.util.UUID
 
 // Tauri keeps one activity-result callback for every plugin, so a second launch strands the first. https://github.com/tauri-apps/tauri/issues/16122
 fun Activity.launchForResult(intent: Intent, onResult: (ActivityResult) -> Unit) {
-	check(!isDestroyed)
+	val host = checkNotNull(if (isDestroyed) AppActivity.live() else this)
 	lateinit var launcher: ActivityResultLauncher<Intent>
-	launcher = (this as ComponentActivity).activityResultRegistry.register(
+	launcher = (host as ComponentActivity).activityResultRegistry.register(
 		"org.opengrind.result.${UUID.randomUUID()}",
 		ActivityResultContracts.StartActivityForResult(),
 	) { result ->

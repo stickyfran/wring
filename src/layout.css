@@ -700,6 +700,7 @@ textarea,
 
 .incoming-message-toast[data-sonner-toast] {
 	opacity: 1 !important;
+	pointer-events: auto !important;
 	--fly-out: translateY(calc(-100% - var(--offset-top, 24px) - 12px));
 }
 

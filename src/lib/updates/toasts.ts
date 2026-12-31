@@ -5,6 +5,7 @@ import InfoIcon from "phosphor-svelte/lib/InfoIcon";
 import SealWarningIcon from "phosphor-svelte/lib/SealWarningIcon";
 import { toast } from "svelte-sonner";
 
+import { LASTING_TOAST_CLASS } from "#lib/api/persistent-error-toast.ts";
 import { t } from "#lib/i18n/index.ts";
 import { openExternalLink } from "#lib/platform/link-opener.ts";
 import { ADDON_MESSAGES } from "./addon-messages";
@@ -49,7 +50,7 @@ export function showStage({
 		id: stageToast(component),
 		duration: Number.POSITIVE_INFINITY,
 		dismissible: offered,
-		class: CARD_CLASS,
+		class: `${CARD_CLASS} ${LASTING_TOAST_CLASS}`,
 		onDismiss,
 		componentProps: {
 			...view,

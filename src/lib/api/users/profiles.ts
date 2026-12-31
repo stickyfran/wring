@@ -1,5 +1,9 @@
 import z from "zod";
 
+import {
+	accountEpoch,
+	isAccountEpochCurrent,
+} from "#lib/api/account-caches.ts";
 import { ApiError } from "#lib/api/api-error.ts";
 import { getBlockedUsers } from "#lib/api/browse/blocks.ts";
 import { getHiddenUsers } from "#lib/api/browse/hides.ts";
@@ -153,9 +157,16 @@ async function fetchProfile(profileId: number): Promise<Profile> {
 }
 
 async function fetchAndAnnounceProfile(profileId: number): Promise<Profile> {
-	const profile = await fetchProfile(profileId);
-	announceProfileLoad({ profileId, profile });
-	return profile;
+	const epoch = accountEpoch();
+	try {
+		const profile = await fetchProfile(profileId);
+		announceProfileLoad({ profileId, profile });
+		return profile;
+	} catch (error) {
+		if (isUnviewableProfileError(error) && isAccountEpochCurrent(epoch))
+			markProfileUnviewable(profileId);
+		throw error;
+	}
 }
 
 const profiles = new FetchCache(fetchAndAnnounceProfile, { ttlMs: 60_000 });
@@ -165,10 +176,7 @@ export function getProfileSync(profileId: number): Profile | null {
 }
 
 export function getProfile(profileId: number): Promise<Profile> {
-	return profiles.fetch(profileId).catch((error: unknown) => {
-		if (isUnviewableProfileError(error)) markProfileUnviewable(profileId);
-		throw error;
-	});
+	return profiles.fetch(profileId);
 }
 
 const profileShortWithRightNowSchema = z.object({
@@ -214,10 +222,7 @@ export function clearProfileCaches() {
 }
 
 export function refreshProfile(profileId: number): Promise<Profile> {
-	return profiles.refetch(profileId).catch((error: unknown) => {
-		if (isUnviewableProfileError(error)) markProfileUnviewable(profileId);
-		throw error;
-	});
+	return profiles.refetch(profileId);
 }
 
 export function invalidateProfile(profileId: number) {

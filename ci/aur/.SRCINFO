@@ -1,6 +1,6 @@
 pkgbase = open-grind-bin
 	pkgdesc = Unofficial FLOSS Grindr client
-	pkgver = 0.1.0rc.2
+	pkgver = 0.1.0rc.3
 	pkgrel = 1
 	url = https://opengrind.org
 	arch = x86_64
@@ -21,18 +21,18 @@ pkgbase = open-grind-bin
 	optdepends = gst-plugins-good: audio and video playback in chat and albums
 	optdepends = gst-libav: additional H.264/AAC media decoding
 	optdepends = xdg-utils: opening links and files in external applications
-	provides = open-grind=0.1.0rc.2
+	provides = open-grind=0.1.0rc.3
 	conflicts = open-grind
 	options = !strip
-	source = open-grind-bin-0.1.0rc.2-LICENSE::https://git.opengrind.org/open-grind/open-grind/raw/tag/v0.1.0-rc.2/LICENSE
+	source = open-grind-bin-0.1.0rc.3-LICENSE::https://git.opengrind.org/open-grind/open-grind/raw/tag/v0.1.0-rc.3/LICENSE
 	sha256sums = 18b347191b86bde3646ab8c21910f01fda8d3d2caca5ebc8fe402a62f3425f5e
-	source_x86_64 = open-grind-bin-0.1.0rc.2-x86_64.deb::https://git.opengrind.org/open-grind/open-grind/releases/download/v0.1.0-rc.2/open-grind-v0.1.0-rc.2-linux-x86_64.deb
-	source_x86_64 = open-grind-bin-0.1.0rc.2-x86_64.deb.minisig::https://git.opengrind.org/open-grind/open-grind/releases/download/v0.1.0-rc.2/open-grind-v0.1.0-rc.2-linux-x86_64.deb.minisig
-	sha256sums_x86_64 = 021abd9b01fb86086a4dc3ec21d1fa89d5612f3a849ff0c19c41840542990f52
-	sha256sums_x86_64 = a273b8545a3718efb37c7c6328756124e99694e204881722f5a0b62217b5d18b
-	source_aarch64 = open-grind-bin-0.1.0rc.2-aarch64.deb::https://git.opengrind.org/open-grind/open-grind/releases/download/v0.1.0-rc.2/open-grind-v0.1.0-rc.2-linux-arm64.deb
-	source_aarch64 = open-grind-bin-0.1.0rc.2-aarch64.deb.minisig::https://git.opengrind.org/open-grind/open-grind/releases/download/v0.1.0-rc.2/open-grind-v0.1.0-rc.2-linux-arm64.deb.minisig
-	sha256sums_aarch64 = 7ac6e3f616a18dbc62910b6f2437ce8effe7c84fb897eb106adfc86b0beeb867
-	sha256sums_aarch64 = 34fd21afe3925122748f609808a1e9803d1664a229c14e5679b1aaafea6a19f9
+	source_x86_64 = open-grind-bin-0.1.0rc.3-x86_64.deb::https://git.opengrind.org/open-grind/open-grind/releases/download/v0.1.0-rc.3/open-grind-v0.1.0-rc.3-linux-x86_64.deb
+	source_x86_64 = open-grind-bin-0.1.0rc.3-x86_64.deb.minisig::https://git.opengrind.org/open-grind/open-grind/releases/download/v0.1.0-rc.3/open-grind-v0.1.0-rc.3-linux-x86_64.deb.minisig
+	sha256sums_x86_64 = 338003db5aa9bc15631f7ac4b3d454cdf7d26103b6c4e7e12a595b8c74f1722d
+	sha256sums_x86_64 = 3e1c06bf8cb5f2acebef22c38b0b8a984cc06da5361824b81ccafc8acb7fbcf2
+	source_aarch64 = open-grind-bin-0.1.0rc.3-aarch64.deb::https://git.opengrind.org/open-grind/open-grind/releases/download/v0.1.0-rc.3/open-grind-v0.1.0-rc.3-linux-arm64.deb
+	source_aarch64 = open-grind-bin-0.1.0rc.3-aarch64.deb.minisig::https://git.opengrind.org/open-grind/open-grind/releases/download/v0.1.0-rc.3/open-grind-v0.1.0-rc.3-linux-arm64.deb.minisig
+	sha256sums_aarch64 = ae613569d1b6ddf17ca311111c4199b124cbee9946644276a1fcefee6aa30b31
+	sha256sums_aarch64 = a70b102fef507c3c3cc5078832ff4655e65f28868bde401f4e87e6a1253e79cc
 
 pkgname = open-grind-bin

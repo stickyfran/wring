@@ -175,10 +175,12 @@ async function requireDistribution({
 
 export async function verifyIpa({
 	ipa,
+	shortVersion,
 	bundleVersion,
 	distribution,
 }: {
 	ipa: string;
+	shortVersion: string;
 	bundleVersion: string;
 	distribution: IpaDistribution;
 }): Promise<void> {
@@ -194,14 +196,17 @@ export async function verifyIpa({
 				throw new Error(`${ipa} must set ${key} to false`);
 			}
 		}
-		const built = await infoPlistValue({
-			bundle: app,
-			key: "CFBundleVersion",
-		});
-		if (built !== bundleVersion) {
-			throw new Error(
-				`${ipa} has CFBundleVersion ${built}, expected ${bundleVersion}`,
-			);
+		const versions = {
+			CFBundleShortVersionString: shortVersion,
+			CFBundleVersion: bundleVersion,
+		};
+		for (const [key, expected] of Object.entries(versions)) {
+			const built = await infoPlistValue({ bundle: app, key });
+			if (built !== expected) {
+				throw new Error(
+					`${ipa} has ${key} ${built}, expected ${expected}`,
+				);
+			}
 		}
 		await requireDeclaredReasons({ unpacked, bundle: APP });
 		await requireDistribution({ unpacked, distribution });

@@ -153,6 +153,7 @@ describe("VideoPlayer", () => {
 		const { surface, controls } = player();
 		const seek = controls()!.querySelector<HTMLElement>('[role="slider"]')!;
 
+		await fireEvent.keyDown(document.body, { key: "Tab" });
 		seek.focus();
 		await pointer(surface, "pointerleave", "mouse", false);
 		await settled();

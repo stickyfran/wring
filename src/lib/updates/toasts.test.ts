@@ -2,10 +2,11 @@ import CheckCircleIcon from "phosphor-svelte/lib/CheckCircleIcon";
 import FolderOpenIcon from "phosphor-svelte/lib/FolderOpenIcon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LASTING_TOAST_CLASS } from "#lib/api/persistent-error-toast.ts";
 import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
 import { setLocale, SOURCE_LOCALE, t } from "#lib/i18n/index.ts";
 
-type ShownToast = { componentProps: Record<string, unknown> };
+type ShownToast = { class: string; componentProps: Record<string, unknown> };
 
 const { custom, dismiss, getVersion } = vi.hoisted(() => ({
 	dismiss: vi.fn(),
@@ -61,6 +62,13 @@ describe("the update stage toast", () => {
 			expect(dismiss).toHaveBeenCalledExactlyOnceWith("update:fcm");
 		},
 	);
+
+	it("keeps its close button up on touch screens", () => {
+		closeOf("available");
+
+		const [, toast] = custom.mock.calls.at(0) ?? [];
+		expect(toast?.class.split(" ")).toContain(LASTING_TOAST_CLASS);
+	});
 
 	it.each(["downloading", "ready"] as const)(
 		"offers no way out while the update is %s",

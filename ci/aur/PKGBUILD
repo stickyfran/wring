@@ -2,7 +2,7 @@
 
 pkgname=open-grind-bin
 _pkgname=open-grind
-_ver=0.1.0-rc.2
+_ver=0.1.0-rc.3
 # pacman reads '-' as the pkgver/pkgrel separator, so it cannot stay.
 # Dropping it sorts 0.1.0beta.4 below 0.1.0. An underscore sorts it
 # above, which would need an epoch to undo. Checked with pacman's vercmp.
@@ -53,10 +53,10 @@ source_aarch64=(
 )
 
 sha256sums=('18b347191b86bde3646ab8c21910f01fda8d3d2caca5ebc8fe402a62f3425f5e')
-sha256sums_x86_64=('021abd9b01fb86086a4dc3ec21d1fa89d5612f3a849ff0c19c41840542990f52'
-                   'a273b8545a3718efb37c7c6328756124e99694e204881722f5a0b62217b5d18b')
-sha256sums_aarch64=('7ac6e3f616a18dbc62910b6f2437ce8effe7c84fb897eb106adfc86b0beeb867'
-                    '34fd21afe3925122748f609808a1e9803d1664a229c14e5679b1aaafea6a19f9')
+sha256sums_x86_64=('338003db5aa9bc15631f7ac4b3d454cdf7d26103b6c4e7e12a595b8c74f1722d'
+                   '3e1c06bf8cb5f2acebef22c38b0b8a984cc06da5361824b81ccafc8acb7fbcf2')
+sha256sums_aarch64=('ae613569d1b6ddf17ca311111c4199b124cbee9946644276a1fcefee6aa30b31'
+                    'a70b102fef507c3c3cc5078832ff4655e65f28868bde401f4e87e6a1253e79cc')
 
 # Published in the project's KEYS.md.
 _minisign_key='RWReleaseOpenGrindurRQcmR+NovOaU5IEU3LM5l6TcXJvOGYw2m4O+'

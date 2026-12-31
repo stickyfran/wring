@@ -4,6 +4,7 @@
 	import { toast } from "svelte-sonner";
 
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
+	import ToastCloseButton from "#lib/components/shared/ToastCloseButton.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import {
 		previewFromMessage,
@@ -31,9 +32,13 @@
 
 	onDestroy(() => press?.abort());
 
+	function close() {
+		toast.dismiss(conversationId);
+	}
+
 	function openChat() {
 		void goto(`/chat/${conversationId}`);
-		toast.dismiss(conversationId);
+		close();
 	}
 
 	function pressed(down: PointerEvent) {
@@ -69,7 +74,7 @@
 <div
 	role="button"
 	tabindex={0}
-	class="flex h-14 w-full items-center gap-2 rounded-2xl border border-border bg-popover p-2 pe-3 text-start"
+	class="flex h-14 w-full items-center gap-2 rounded-2xl border border-border bg-popover p-2 pe-3 text-start can-hover:pe-14"
 	onpointerdown={pressed}
 	{...activatesWithoutPointer(openChat)}
 >
@@ -100,3 +105,4 @@
 		</p>
 	</div>
 </div>
+<ToastCloseButton onclick={close} />

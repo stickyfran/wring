@@ -12,6 +12,7 @@ import {
 	XCODE_BUILD,
 } from "./ios/sideload";
 import { removeSignature, signAdHoc } from "./lib/ad-hoc-sign";
+import { appleVersion } from "./lib/apple-version";
 import { assetSuffix } from "./lib/asset-suffix";
 import { archive, sourceDateStamp } from "./lib/deterministic-zip";
 import { XCRUN } from "./lib/xcrun";
@@ -38,6 +39,7 @@ const { bundle } = await Bun.file(
 	`${root}/src-tauri/tauri.ios.conf.json`,
 ).json();
 const bundleVersion: string = bundle.iOS.bundleVersion;
+const shortVersion = appleVersion({ version, code: Number(bundleVersion) });
 const ipa = `${out}/open-grind-v${version}${assetSuffix("ipa")}`;
 
 async function requirePinnedXcode(): Promise<void> {
@@ -121,7 +123,12 @@ async function useContentUuid(): Promise<void> {
 }
 
 async function verifySideload(): Promise<void> {
-	await verifyIpa({ ipa, bundleVersion, distribution: "sideload" });
+	await verifyIpa({
+		ipa,
+		shortVersion,
+		bundleVersion,
+		distribution: "sideload",
+	});
 	const into = (await $`mktemp -d`.text()).trim();
 	try {
 		await $`unzip -q ${ipa} -d ${into}`;

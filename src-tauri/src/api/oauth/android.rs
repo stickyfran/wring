@@ -36,14 +36,20 @@ pub async fn dismiss<P: OauthProvider, R: Runtime>(app: &AppHandle<R>) {
 	invoke::<P, R>(app, "dismiss").await;
 }
 
+pub fn plugin_handle<P: OauthProvider, R: Runtime>(
+	app: &AppHandle<R>,
+) -> Option<PluginHandle<Wry>> {
+	app.try_state::<SignInActivity<P>>()
+		.map(|activity| activity.handle.clone())
+}
+
 async fn invoke<P: OauthProvider, R: Runtime>(
 	app: &AppHandle<R>,
 	command: &str,
 ) {
-	let Some(activity) = app.try_state::<SignInActivity<P>>() else {
+	let Some(handle) = plugin_handle::<P, R>(app) else {
 		return;
 	};
-	let handle = activity.handle.clone();
 	if let Err(e) = handle
 		.run_mobile_plugin_async::<serde_json::Value>(command, ())
 		.await

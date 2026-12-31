@@ -140,7 +140,9 @@
 		},
 		"ageVerification": {
 			"title": "Vérification d’âge requise",
-			"description": "Grindr vous demande de vérifier votre âge avant de continuer. Effectuez cette vérification dans l’application officielle Grindr, puis reconnectez-vous. Open Grind ne permet pas de contourner la vérification d’âge."
+			"description": "Grindr vous demande de vérifier votre âge avant de continuer. Effectuez cette vérification dans l’application officielle Grindr, puis reconnectez-vous. Open Grind ne permet pas de contourner la vérification d’âge.",
+			"resetLocationHint": "Si la position définie n’est pas la bonne, réinitialisez-la.",
+			"resetLocation": "Réinitialiser la position"
 		},
 		"restricted": {
 			"title": "Compte restreint",

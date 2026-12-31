@@ -83,7 +83,12 @@
 	"app": {
 		"showMatureContent": {
 			"title": "Afficher le contenu explicite",
-			"description": "J’ai 18 ans ou plus et je souhaite voir de la nudité."
+			"description": "J’ai 18 ans ou plus et je souhaite voir de la nudité.",
+			"confirm": {
+				"title": "Avez-vous 18 ans ou plus ?",
+				"description": "Les photos affichées peuvent contenir de la nudité.",
+				"action": "J’ai 18 ans ou plus"
+			}
 		},
 		"sections": {
 			"display": "Affichage",

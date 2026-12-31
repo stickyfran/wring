@@ -1,5 +1,9 @@
 import z from "zod";
 
+import {
+	accountEpoch,
+	isAccountEpochCurrent,
+} from "#lib/api/account-caches.ts";
 import { EditableServerList } from "#lib/api/browse/editable-server-list.ts";
 import { fetchRest } from "#lib/api/transport.ts";
 import {
@@ -52,6 +56,7 @@ export async function hideUser({
 }: {
 	profileId: Profile["profileId"];
 }) {
+	const epoch = accountEpoch();
 	await hiddenUsers.add({
 		profileId,
 		request: () =>
@@ -59,7 +64,7 @@ export async function hideUser({
 				(res) => res.assertOk(),
 			),
 	});
-	markProfileUnviewable(profileId);
+	if (isAccountEpochCurrent(epoch)) markProfileUnviewable(profileId);
 }
 
 export async function unhideUser({

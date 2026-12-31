@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { rendered } from "#lib/grid/grid-test-helpers.ts";
-import type { LazyGridProfile } from "#lib/grid/grid.ts";
+import { lazy, rendered } from "#lib/grid/grid-test-helpers.ts";
 import { browseOrder } from "./browse-order";
-
-function lazy(id: number): LazyGridProfile {
-	return { type: "lazy", id, unread: null, isVisiting: false };
-}
 
 describe("browseOrder", () => {
 	it("orders only rendered rows, skipping lazy rows and our own profile", () => {

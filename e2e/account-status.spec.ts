@@ -9,6 +9,7 @@ import {
 	openGrid,
 } from "./support/app";
 import { answerDemoRequests } from "./support/demo-faults";
+import { installGeolocationShim } from "./support/geolocation";
 import { restingToast, UPDATE_TOASTS_MODULE_URL } from "./support/toast";
 
 test.use({ baseURL: DEV_SERVER_URL });
@@ -62,6 +63,37 @@ test("ban events explain a blocked network and when a suspension ends", async ({
 	expect(await dialog.getAttribute("data-state"), "a background click").toBe(
 		"open",
 	);
+});
+
+test("an age check for the wrong place is left by setting another location", async ({
+	page,
+}) => {
+	test.setTimeout(120_000);
+	await installTauriShim(page, { platform: "android" });
+	await installEventInjection(page);
+	await installGeolocationShim(page);
+	await openGrid(page);
+	const dialog = page.getByRole("alertdialog");
+	const profile = page.locator('a[href^="/profile/"]').first();
+	const useCurrentLocation = page.getByRole("button", {
+		name: "Use current location",
+	});
+
+	await emitTauriEvent(page, {
+		event: "auth:restriction",
+		payload: { kind: "ageVerification", region: "uk" },
+	});
+	await expect(
+		dialog.getByRole("button", { name: "Sign out" }),
+	).toBeEnabled();
+	await dialog.getByRole("button", { name: "Reset location" }).click();
+	await expect(dialog).toBeHidden();
+	await expect(useCurrentLocation).toBeVisible();
+	await expect(profile).toBeHidden();
+
+	await useCurrentLocation.click();
+	await expect(profile).toBeVisible();
+	await expect(dialog).toBeHidden();
 });
 
 test("Grindr refusing the app version asks once to update, and the update toast works over it", async ({

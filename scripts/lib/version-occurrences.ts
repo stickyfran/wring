@@ -1,4 +1,4 @@
-import { requireVersion } from "./semver";
+import { appleVersion } from "./apple-version";
 
 export type Occurrence = { file: string; literal: string };
 
@@ -9,8 +9,7 @@ export function versionOccurrences({
 	version: string;
 	code: number;
 }): Occurrence[] {
-	const { major, minor, patch } = requireVersion(version);
-	const shortVersion = `${major}.${minor}.${patch}`;
+	const shortVersion = appleVersion({ version, code });
 	return [
 		{ file: "package.json", literal: `"version": "${version}"` },
 		{ file: "src-tauri/Cargo.toml", literal: `\nversion = "${version}"\n` },
@@ -25,6 +24,10 @@ export function versionOccurrences({
 		{
 			file: "src-tauri/tauri.ios.conf.json",
 			literal: `"bundleVersion": "${code}"`,
+		},
+		{
+			file: "src-tauri/Info.ios.plist",
+			literal: `<key>CFBundleShortVersionString</key>\n\t<string>${shortVersion}</string>`,
 		},
 		{
 			file: "src-tauri/gen/apple/project.yml",

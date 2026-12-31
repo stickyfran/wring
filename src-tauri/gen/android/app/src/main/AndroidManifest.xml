@@ -21,6 +21,13 @@
 		<package android:name="org.opengrind.recaptcha" />
 		<package android:name="org.opengrind.fcm" />
 		<package android:name="com.google.android.gms" />
+		<intent>
+			<action android:name="android.support.customtabs.action.CustomTabsService" />
+		</intent>
+		<intent>
+			<action android:name="android.intent.action.VIEW" />
+			<data android:scheme="http" />
+		</intent>
 	</queries>
 
 	<!-- AndroidTV support -->
@@ -418,6 +425,25 @@
 			android:name=".FacebookOauthActivity"
 			android:exported="false"
 			android:excludeFromRecents="true" />
+
+		<activity
+			android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|layoutDirection|smallestScreenSize|screenLayout|uiMode"
+			android:name="org.opengrind.facebookoauth.FacebookBrowserActivity"
+			android:exported="false"
+			android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+		<activity
+			android:name="org.opengrind.facebookoauth.FacebookRedirectActivity"
+			android:exported="true"
+			android:noHistory="true"
+			android:theme="@android:style/Theme.Translucent.NoTitleBar">
+			<intent-filter>
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+				<data android:scheme="fbconnect" android:host="cct.org.opengrind" />
+			</intent-filter>
+		</activity>
 
 		<activity
 			android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|layoutDirection|smallestScreenSize|screenLayout|uiMode"

@@ -60,9 +60,13 @@ function renderToast({
 	});
 }
 
+function messageButton() {
+	return screen.getByRole("button", { name: "Sam hello" });
+}
+
 function press() {
 	renderToast({ senderName: "Sam" });
-	return pointer({ target: screen.getByRole("button"), type: "pointerdown" });
+	return pointer({ target: messageButton(), type: "pointerdown" });
 }
 
 describe("IncomingMessageToast", () => {
@@ -91,7 +95,7 @@ describe("IncomingMessageToast", () => {
 		async (key) => {
 			renderToast({ senderName: "Sam" });
 
-			await fireEvent.keyDown(screen.getByRole("button"), { key });
+			await fireEvent.keyDown(messageButton(), { key });
 
 			expect(gotoMock).toHaveBeenCalledExactlyOnceWith(
 				`/chat/${CONVERSATION_ID}`,
@@ -105,7 +109,7 @@ describe("IncomingMessageToast", () => {
 	it("opens the chat when a screen reader activates it", async () => {
 		renderToast({ senderName: "Sam" });
 
-		await fireEvent.click(screen.getByRole("button"), { detail: 0 });
+		await fireEvent.click(messageButton(), { detail: 0 });
 
 		expect(gotoMock).toHaveBeenCalledExactlyOnceWith(
 			`/chat/${CONVERSATION_ID}`,
@@ -116,7 +120,7 @@ describe("IncomingMessageToast", () => {
 		await press();
 		await pointer({ target: window, type: "pointerup" });
 
-		await fireEvent.click(screen.getByRole("button"), { detail: 1 });
+		await fireEvent.click(messageButton(), { detail: 1 });
 
 		expect(gotoMock).toHaveBeenCalledOnce();
 	});
@@ -138,6 +142,22 @@ describe("IncomingMessageToast", () => {
 
 		expect(gotoMock).not.toHaveBeenCalled();
 		expect(toastMock.dismiss).not.toHaveBeenCalled();
+	});
+
+	it("closes from a button of its own without opening the chat", async () => {
+		renderToast({ senderName: "Sam" });
+		const close = screen.getByRole("button", {
+			name: "Close notification",
+		});
+
+		await pointer({ target: close, type: "pointerdown" });
+		await pointer({ target: close, type: "pointerup" });
+		await fireEvent.click(close, { detail: 1 });
+
+		expect(toastMock.dismiss).toHaveBeenCalledExactlyOnceWith(
+			CONVERSATION_ID,
+		);
+		expect(gotoMock).not.toHaveBeenCalled();
 	});
 
 	it("keeps the sender's name and words out of page translation", () => {

@@ -51,6 +51,11 @@ img.inline {
 	text-decoration: none;
 }
 
+.vp-doc .VPButton:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
 .vpbuttons-row {
 	display: flex;
 	flex-wrap: wrap;

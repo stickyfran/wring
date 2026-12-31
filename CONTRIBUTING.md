@@ -89,7 +89,7 @@ const securityHeaders = {
 	requireRealDeviceInfo: "true",
 	"L-Time-Zone": "Europe/Madrid",
 	"User-Agent":
-		"grindr3/26.28.0.201109;201109;Free;Android 13;Pixel 7;Google",
+		"grindr3/26.29.0.201849;201849;Free;Android 13;Pixel 7;Google",
 	"L-Device-Info":
 		"1fAf9fB2aFfd47Fd;GLOBAL;2;3543028095;2400x1080;a1b2c3d4-e5f6-7890-abcd-ef1234567890",
 	// modify L-Device-Info values randomly if you're getting ACCOUNT_BANNED at sign-in
@@ -183,6 +183,8 @@ v0.1.0-beta.5.1 = 1051
 v0.1.0-rc.1     = 11000
 v0.1.0-rc.1.1   = 11010
 v0.1.0-rc.2     = 12000
+v0.1.0-rc.2.1   = 12010
+v0.1.0-rc.3     = 13000
 ```
 
 Post-mvp versioning:
@@ -196,6 +198,17 @@ v0.123.0    = 12300000
 v1.0.0      = 10000000
 v1.1.0      = 10100000
 v1.123.0    = 22300000
+```
+
+iOS builds use the same code as their build number (`CFBundleVersion`). Apple accepts only versions of three integers, and only above the last approved one, so release candidates can't share a version with the final release. Until v0.2.0, the iOS version (`CFBundleShortVersionString`) is `0.1.` followed by the code:
+
+```
+v0.1.0-rc.2.1 = 0.1.12010 (TestFlight only, set when signing; the tag has 0.1.0)
+v0.1.0-rc.3   = 0.1.13000
+v0.1.0        = 0.1.100000
+v0.1.1        = 0.1.101000
+v0.2.0-rc.1   = 0.1.199010
+v0.2.0        = 0.2.0
 ```
 
 ## Submitting your changes

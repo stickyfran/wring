@@ -60,18 +60,19 @@
 		active ? { "data-slot": "profile-scroller" } : { tabindex: -1 },
 	);
 	const showsBottomBar = $derived(profile !== null && !ourProfile);
-	const medias = $derived(
-		profile?.medias ??
-			(heroHash === null || isUnviewableProfileError(error)
-				? []
-				: [
-						{
-							mediaHash: heroHash,
-							takenOnGrindr: null,
-							createdAt: null,
-						},
-					]),
-	);
+	const locked = $derived(profile?.profileType === "PARTIAL");
+	const mainPhotoHash = $derived(profile?.profileImageMediaHash ?? heroHash);
+	const medias = $derived.by(() => {
+		if (profile && (!locked || profile.medias.length > 0)) {
+			return profile.medias;
+		}
+		if (mainPhotoHash === null || isUnviewableProfileError(error)) {
+			return [];
+		}
+		return [
+			{ mediaHash: mainPhotoHash, takenOnGrindr: null, createdAt: null },
+		];
+	});
 	const showsErrorScreen = $derived(
 		error !== null &&
 			(row === null || isUnviewableProfileError(error)) &&
@@ -176,7 +177,7 @@
 							{medias}
 							profileId={profile?.profileId ?? row?.id}
 							own={ourProfile}
-							locked={profile?.profileType === "PARTIAL"}
+							{locked}
 							onreply={profile && !ourProfile && active
 								? (reply) => {
 										if (active && !leaving)

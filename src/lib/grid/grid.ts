@@ -10,6 +10,7 @@ import { coarsenGeohash } from "#lib/model/geohash.ts";
 import { now } from "#lib/util/clock.ts";
 import type { cascadeV4ResponseFullProfileV1Schema } from "#lib/model/browse/grid/cascade/response/v4.ts";
 import type { RightNowStatus } from "#lib/model/right-now/index.ts";
+import { sortByDistance } from "./grid-profiles";
 
 type CascadeProfileData = z.infer<
 	typeof cascadeV4ResponseFullProfileV1Schema
@@ -125,7 +126,11 @@ export async function getGrid(query: Parameters<typeof getCascadeV4>[0]) {
 		}
 	}
 
-	return { items, nextPage: response.nextPage, shuffled: response.shuffled };
+	return {
+		items: sortByDistance(items),
+		nextPage: response.nextPage,
+		shuffled: response.shuffled,
+	};
 }
 
 const profileCache = new TtlCache<number, RenderedGridProfile>({

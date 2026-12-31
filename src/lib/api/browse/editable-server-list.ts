@@ -47,9 +47,10 @@ export class EditableServerList<Entry extends ListedProfile> {
 	}
 
 	async entries(): Promise<Entry[]> {
-		return this.#withoutEntriesRemovedSince(
-			await this.#snapshots.fetch(null),
-		);
+		const epoch = accountEpoch();
+		const snapshot = await this.#snapshots.fetch(null);
+		if (!isAccountEpochCurrent(epoch)) return [];
+		return this.#withoutEntriesRemovedSince(snapshot);
 	}
 
 	addedHereNewestFirst(): number[] {

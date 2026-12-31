@@ -14,7 +14,7 @@ on:
         description: x86_64 builders to compare
         type: choice
         default: all
-        options: [all, cherry, vultr, hetzner]
+        options: [all, vultr, hetzner]
       allow_dev:
         description: allow a -dev version (test build, never release the artifact)
         type: boolean
@@ -31,7 +31,7 @@ env:
   TAG: ${{ forgejo.event.inputs.tag || forgejo.event.release.tag_name }}
   BOXES: >-
     ${{ (!forgejo.event.inputs.provider || forgejo.event.inputs.provider == 'all')
-    && '["cherry","vultr","hetzner"]'
+    && '["vultr","hetzner"]'
     || format('["{0}"]', forgejo.event.inputs.provider) }}
 
 jobs:
@@ -41,7 +41,7 @@ jobs:
       matrix:
         provider: >-
           ${{ fromJson((!forgejo.event.inputs.provider || forgejo.event.inputs.provider == 'all')
-          && '["cherry","vultr","hetzner"]'
+          && '["vultr","hetzner"]'
           || format('["{0}"]', forgejo.event.inputs.provider)) }}
     runs-on: ["debian", "8c16g", "${{ matrix.provider }}"]
     timeout-minutes: 55

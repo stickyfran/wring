@@ -24,6 +24,8 @@ const {
 	callMethodMock,
 	signOutMock,
 	checkForUpdatesNowMock,
+	finishSignInMock,
+	startResetMock,
 	updater,
 	tauriListeners,
 	toastErrorMock,
@@ -33,6 +35,8 @@ const {
 	callMethodMock: vi.fn(),
 	signOutMock: vi.fn(),
 	checkForUpdatesNowMock: vi.fn<() => Promise<void>>(),
+	finishSignInMock: vi.fn(),
+	startResetMock: vi.fn<() => Promise<void>>(),
 	updater: { selfManaged: false },
 	tauriListeners: new Map<string, (event: { payload: unknown }) => void>(),
 	toastErrorMock: vi.fn(),
@@ -56,7 +60,11 @@ vi.mock("svelte-sonner", () => ({
 vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({
 	writeText: writeTextMock,
 }));
+vi.mock("#lib/api/sign-in.ts", () => ({ finishSignIn: finishSignInMock }));
 vi.mock("#lib/api/sign-out.ts", () => ({ signOut: signOutMock }));
+vi.mock("#lib/location/location-reset.svelte.ts", () => ({
+	locationReset: { start: startResetMock },
+}));
 vi.mock("#lib/updates/capability.svelte.ts", () => ({
 	updatesSelfManaged: () => updater.selfManaged,
 }));
@@ -151,6 +159,36 @@ describe("AccountStatusAlert", () => {
 		});
 
 		expect(heading()).toBe("Age verification required");
+	});
+
+	it("offers resetting the location of an age check before signing out", async () => {
+		startResetMock.mockResolvedValue();
+		await showOn("auth:restriction", { kind: "ageVerification" });
+		expect(actions().map((action) => action.textContent.trim())).toEqual([
+			"Sign out",
+			"Reset location",
+		]);
+		expect(dialogText("description")).toContain(
+			"If your location is set to the wrong place, reset it.",
+		);
+
+		await fireEvent.click(button("Reset location"));
+
+		await vi.waitFor(() => expect(accountStatusState.open).toBe(false));
+		expect(startResetMock).toHaveBeenCalledOnce();
+		expect(finishSignInMock).toHaveBeenCalledOnce();
+		expect(signOutMock).not.toHaveBeenCalled();
+	});
+
+	it("keeps the age check open when the location could not be reset", async () => {
+		startResetMock.mockRejectedValue(new Error("disk full"));
+		await showOn("auth:restriction", { kind: "ageVerification" });
+
+		await fireEvent.click(button("Reset location"));
+
+		await vi.waitFor(() => expect(toastErrorMock).toHaveBeenCalledOnce());
+		expect(accountStatusState.open).toBe(true);
+		expect(finishSignInMock).not.toHaveBeenCalled();
 	});
 
 	it("ignores a malformed restriction payload", () => {
@@ -463,7 +501,7 @@ describe("in the active locale", () => {
 		{
 			popup: "an age check",
 			show: () => showOn("auth:restriction", { kind: "ageVerification" }),
-			actions: 1,
+			actions: 2,
 		},
 		{
 			popup: "a restriction",

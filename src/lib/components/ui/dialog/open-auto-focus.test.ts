@@ -17,6 +17,15 @@ function focusOpener(html: string): void {
 	opener.querySelector<HTMLElement>("#opener")?.focus();
 }
 
+function pressTab(): void {
+	const target = document.activeElement ?? document.body;
+	for (const type of ["keydown", "keyup"]) {
+		target.dispatchEvent(
+			new KeyboardEvent(type, { key: "Tab", bubbles: true }),
+		);
+	}
+}
+
 function openEvent(): Event {
 	return new CustomEvent("focusScope.onOpenAutoFocus", { cancelable: true });
 }
@@ -104,6 +113,7 @@ describe("focusOnOpen", () => {
 
 	it("focuses a keyboard-only target when the opener has keyboard focus", () => {
 		focusOpener('<button id="opener">Add note</button>');
+		pressTab();
 		const content = mountContent(
 			'<button>Close</button><textarea data-autofocus="keyboard" id="note"></textarea>',
 		);

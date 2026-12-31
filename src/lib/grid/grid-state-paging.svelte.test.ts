@@ -143,3 +143,64 @@ describe("a failed page", () => {
 		expect(gridState.paging.failure).toBeNull();
 	});
 });
+
+describe("a page that lands around a refresh", () => {
+	const slowPage = () => {
+		const answer = Promise.withResolvers<ReturnType<typeof page>>();
+		getGridMock.mockReset();
+		getGridMock.mockReturnValueOnce(answer.promise);
+		return answer;
+	};
+	const shownIds = () => gridState.items.map((item) => item.id);
+
+	beforeEach(async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		getGridMock.mockReset();
+		getGridMock.mockResolvedValueOnce(page([1, 2, 3], { nextPage: 1 }));
+		gridState.reset();
+		gridState.load("9q8yyk8ytpxr");
+		await vi.waitFor(() => expect(shownIds()).toEqual([1, 2, 3]));
+	});
+
+	it("still shows after the refresh failed", async () => {
+		const nextPage = slowPage();
+		const paged = gridState.paging.run();
+		getGridMock.mockRejectedValueOnce(new Error("offline"));
+		await gridState.refresh({ background: true });
+
+		nextPage.resolve(page([4, 5], { nextPage: 2 }));
+		await paged;
+
+		expect(shownIds()).toEqual([1, 2, 3, 4, 5]);
+		expect(gridState.nextPage).toBe(2);
+	});
+
+	it("stays behind the first page a slower refresh brings", async () => {
+		const nextPage = slowPage();
+		const paged = gridState.paging.run();
+		const firstPage = Promise.withResolvers<ReturnType<typeof page>>();
+		getGridMock.mockReturnValueOnce(firstPage.promise);
+		const refreshed = gridState.refresh({ background: true });
+
+		nextPage.resolve(page([4, 5], { nextPage: 2 }));
+		await paged;
+		firstPage.resolve(page([3, 1, 2], { nextPage: 1 }));
+		await refreshed;
+
+		expect(shownIds()).toEqual([3, 1, 2, 4, 5]);
+		expect(gridState.nextPage).toBe(2);
+	});
+
+	it("is dropped once the refresh landed", async () => {
+		const nextPage = slowPage();
+		const paged = gridState.paging.run();
+		getGridMock.mockResolvedValueOnce(page([2, 3, 6], { nextPage: 1 }));
+		await gridState.refresh({ background: true });
+
+		nextPage.resolve(page([4, 5], { nextPage: 2 }));
+		await paged;
+
+		expect(shownIds()).toEqual([2, 3, 6]);
+		expect(gridState.nextPage).toBe(1);
+	});
+});

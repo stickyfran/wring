@@ -578,4 +578,24 @@ describe("hidden profiles and viewability", () => {
 		expect(isProfileViewable(11)).toBe(false);
 		expect(isProfileViewable(12)).toBe(false);
 	});
+
+	it("marks nobody for the next account when the list arrives after a sign-out", async () => {
+		const request = pendingRequest(fetchRestMock);
+		const marking = markHiddenProfilesUnviewable();
+		clearAccountCaches();
+		request.succeed(hiddenList([PROFILE_ID]));
+		await marking;
+
+		expect(isProfileViewable(PROFILE_ID)).toBe(true);
+	});
+
+	it("marks nobody for the next account when the hide lands after a sign-out", async () => {
+		const request = pendingRequest(fetchRestMock);
+		const hiding = hideUser({ profileId: PROFILE_ID });
+		clearAccountCaches();
+		request.succeed();
+		await hiding;
+
+		expect(isProfileViewable(PROFILE_ID)).toBe(true);
+	});
 });

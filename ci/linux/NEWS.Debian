@@ -1,3 +1,20 @@
+open-grind (0.1.0-rc.3) beta; urgency=medium
+
+  - Browse now sorts profiles by distance
+  - Fixed Honduras bypass
+  - Added an explanation for locked profiles
+  - Sign in with Google also accepts a pasted token
+  - Fixed messages missed right after returning to the app
+  - Fixed refused messages failing again on retry
+  - Fixed expiring photos using up two views
+  - Fixed images over 16 MB being cut short
+  - Fixed arrow keys not panning a zoomed profile photo
+
+  Full changelog:
+  https://s.opengrind.org/changelogs/v0.1.0-rc.3
+
+ -- Open Grind Governance <https://opengrind.org/governance>  Tue, 29 Dec 2026 12:39:16 +0100
+
 open-grind (0.1.0-rc.2.1) beta; urgency=medium
 
   Follow-up update to v0.1.0-rc.2 with fixes and Sign in with Apple.

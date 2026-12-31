@@ -12,7 +12,7 @@ hero:
     - theme: brand
       text: Download
       icon: '<span class="vp-icon i-download"></span>'
-      badge: 125k
+      badge: 200k
       link: /guides/download
       platforms:
         - { label: Android, icon: '<span class="vp-icon i-android"></span>' }

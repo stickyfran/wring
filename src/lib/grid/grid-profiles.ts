@@ -16,6 +16,23 @@ export function dedupeGridProfiles(
 	return [...byId.values()];
 }
 
+export function sortByDistance(
+	profiles: readonly GridProfile[],
+): GridProfile[] {
+	let nearestAfter = Infinity;
+	return profiles
+		.toReversed()
+		.map((profile) => {
+			const known = profile.type === "rendered" ? profile.distance : null;
+			const distance = known ?? nearestAfter;
+			nearestAfter = Math.min(nearestAfter, distance);
+			return { profile, distance };
+		})
+		.toReversed()
+		.sort((a, b) => a.distance - b.distance)
+		.map(({ profile }) => profile);
+}
+
 export function indexProfilesById(
 	profiles: readonly GridProfile[],
 ): ReadonlyMap<number, number> {

@@ -7,7 +7,10 @@ import {
 	genderFilterFlag,
 	refreshFeatureFlags,
 } from "#lib/api/feature-flags-state.svelte.ts";
-import { onProfileViewabilityChange } from "#lib/api/users/profile-viewability.ts";
+import {
+	isProfileViewable,
+	onProfileViewabilityChange,
+} from "#lib/api/users/profile-viewability.ts";
 import { onProfileEdit } from "#lib/api/users/profiles.ts";
 import {
 	preferencesSnapshot,
@@ -239,12 +242,9 @@ class GridState {
 	}
 
 	async #loadPage(page: number): Promise<void> {
-		const generation = this.#generation.current;
 		const query = this.currentQuery;
 		if (query === null) return;
-		const isCurrent = () =>
-			!this.#generation.isStale(generation) &&
-			query === this.currentQuery;
+		const isCurrent = () => query === this.currentQuery;
 		const result = await getGrid({ ...query, pageNumber: page }).catch(
 			(error: unknown) => {
 				if (isCurrent()) throw error;
@@ -255,7 +255,9 @@ class GridState {
 		const loadedIds = new Set(this.items.map((item) => item.id));
 		this.items = [
 			...this.items,
-			...result.items.filter((item) => !loadedIds.has(item.id)),
+			...result.items.filter(
+				({ id }) => !loadedIds.has(id) && isProfileViewable(id),
+			),
 		];
 		this.nextPage = result.nextPage;
 	}
@@ -350,11 +352,16 @@ class GridState {
 			});
 			const result = await getGrid(query);
 			if (this.#generation.isStale(generation)) return;
+			const samePlace =
+				this.currentQuery?.nearbyGeoHash === query.nearbyGeoHash;
 			this.currentQuery = query;
 			this.#resolvingIds.clear();
-			const firstPageIds = new Set(result.items.map((item) => item.id));
+			const firstPage = result.items.filter(({ id }) =>
+				isProfileViewable(id),
+			);
+			const firstPageIds = new Set(firstPage.map(({ id }) => id));
 			const laterPages =
-				opts?.keepLoadedPages && geohash === requestedGeohash
+				opts?.keepLoadedPages && samePlace
 					? this.items.filter(
 							(item) =>
 								!this.#firstPageIds.has(item.id) &&
@@ -362,7 +369,7 @@ class GridState {
 						)
 					: [];
 			this.#firstPageIds = firstPageIds;
-			this.items = [...result.items, ...laterPages];
+			this.items = [...firstPage, ...laterPages];
 			if (laterPages.length === 0) this.nextPage = result.nextPage;
 			this.paging.rearm();
 			this.#shownFrom = startedAt;

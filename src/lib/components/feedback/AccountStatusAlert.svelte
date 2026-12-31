@@ -12,12 +12,14 @@
 		showAccountStatus,
 	} from "#lib/api/account-status-state.svelte.ts";
 	import { copyToClipboard } from "#lib/api/error-copy.ts";
+	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import {
 		asAccountStatusError,
 		banInfoSchema,
 		callMethod,
 		restrictionSchema,
 	} from "#lib/api/methods.ts";
+	import { finishSignIn } from "#lib/api/sign-in.ts";
 	import { signOut } from "#lib/api/sign-out.ts";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button, buttonVariants } from "#lib/components/ui/button/index.ts";
@@ -25,6 +27,7 @@
 	import { Spinner } from "#lib/components/ui/spinner/index.ts";
 	import { formatClockTime, formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { locationReset } from "#lib/location/location-reset.svelte.ts";
 	import { updatesSelfManaged } from "#lib/updates/capability.svelte.ts";
 	import { checkForUpdatesNow } from "#lib/updates/update-checks.ts";
 	import { now } from "#lib/util/clock.ts";
@@ -45,6 +48,7 @@
 		details?: unknown;
 		closeLabel?: string;
 		checksForUpdates?: boolean;
+		resetsLocation?: boolean;
 	};
 
 	const DOWNLOAD_PAGE_URL = "https://opengrind.org/guides/download";
@@ -158,6 +162,7 @@
 					description: t(
 						"feedback.accountStatus.ageVerification.description",
 					),
+					resetsLocation: true,
 				};
 			}
 			if (restriction.kind === "timedBan") {
@@ -253,6 +258,20 @@
 		}
 	}
 
+	async function resetLocation() {
+		try {
+			await locationReset.start();
+		} catch (error) {
+			showErrorToast({
+				label: t("common.location.errors.saveFailed"),
+				error,
+			});
+			return;
+		}
+		accountStatusState.open = false;
+		finishSignIn({});
+	}
+
 	async function close() {
 		if (!signsOut) {
 			dismissAccountStatus();
@@ -286,6 +305,11 @@
 					<Link href={content.learnMoreHref} class="underline">
 						{t("common.actions.learnMore")}
 					</Link>
+				{/if}
+				{#if content.resetsLocation}
+					{t(
+						"feedback.accountStatus.ageVerification.resetLocationHint",
+					)}
 				{/if}
 			</AlertDialog.Description>
 		</AlertDialog.Header>
@@ -328,11 +352,22 @@
 					{/if}
 				{/if}
 				{#if closeLabel}
-					<Button onclick={close} aria-busy={running === "signOut"}>
+					<Button
+						variant={content.resetsLocation ? "outline" : "default"}
+						onclick={close}
+						aria-busy={running === "signOut"}
+					>
 						{#if running === "signOut"}
 							<Spinner aria-hidden="true" />
 						{/if}
 						{closeLabel}
+					</Button>
+				{/if}
+				{#if content.resetsLocation}
+					<Button onclick={resetLocation} data-autofocus="keyboard">
+						{t(
+							"feedback.accountStatus.ageVerification.resetLocation",
+						)}
 					</Button>
 				{/if}
 			</fieldset>

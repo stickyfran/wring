@@ -57,10 +57,6 @@ vi.mock("#lib/location/auto-location.ts", () => ({
 }));
 
 import { clearAccountCaches } from "#lib/api/account-caches.ts";
-import {
-	markProfileUnviewable,
-	markProfileViewable,
-} from "#lib/api/users/profile-viewability.ts";
 import { mergeProfileEditIntoCaches } from "#lib/api/users/profiles.ts";
 import { defaultFilters } from "#lib/model/browse/grid/filters.ts";
 import { gridState } from "./grid-state.svelte";
@@ -161,40 +157,6 @@ describe("grid reconciliation", () => {
 		await reconcileHandlers[0]?.();
 
 		expect(getGridMock).not.toHaveBeenCalled();
-	});
-});
-
-describe("grid blocking", () => {
-	it("removes a tile whose profile became unviewable", () => {
-		gridState.items = [
-			{ type: "lazy", id: 1, unread: 0, isVisiting: false },
-			{ type: "lazy", id: 2, unread: 0, isVisiting: false },
-		];
-
-		markProfileUnviewable(1);
-
-		expect(gridState.items.map((item) => item.id)).toEqual([2]);
-	});
-
-	it("refetches the grid when a profile is unblocked", async () => {
-		gridState.items = [
-			{ type: "lazy", id: 1, unread: 0, isVisiting: false },
-		];
-
-		markProfileViewable(1);
-		await settle();
-
-		expect(gridState.items.map((item) => item.id)).toEqual([2]);
-	});
-
-	it("leaves the grid alone for a profile it does not hold", () => {
-		gridState.items = [
-			{ type: "lazy", id: 1, unread: 0, isVisiting: false },
-		];
-
-		markProfileUnviewable(3);
-
-		expect(gridState.items.map((item) => item.id)).toEqual([1]);
 	});
 });
 
@@ -683,6 +645,19 @@ describe("loaded pages", () => {
 		gridState.viewActive = true;
 		getGridMock.mockResolvedValue(page([10, 11], { nextPage: 1 }));
 
+		await gridState.refresh({ background: true });
+
+		expect(gridState.items.map((item) => item.id)).toEqual([10, 11]);
+		expect(gridState.nextPage).toBe(1);
+	});
+
+	it("starts the grid over at a new place reached by a beat that failed", async () => {
+		resolveGeohashMock.mockResolvedValue(NEXT);
+		gridState.viewActive = true;
+		getGridMock.mockRejectedValueOnce(new Error("offline"));
+		await gridState.refresh({ background: true });
+
+		getGridMock.mockResolvedValue(page([10, 11], { nextPage: 1 }));
 		await gridState.refresh({ background: true });
 
 		expect(gridState.items.map((item) => item.id)).toEqual([10, 11]);

@@ -5,13 +5,22 @@ import {
 	trackHoverPointer,
 } from "./hover-pointer";
 
-type PointerState = Pick<PointerEvent, "isTrusted" | "buttons" | "pointerType">;
+type PointerState = Pick<
+	PointerEvent,
+	"isTrusted" | "buttons" | "pointerType" | "target"
+>;
 
 const root = document.documentElement;
 const releases: (() => void)[] = [];
 
 function pointer(state: Partial<PointerState>): PointerState {
-	return { isTrusted: true, buttons: 0, pointerType: "mouse", ...state };
+	return {
+		isTrusted: true,
+		buttons: 0,
+		pointerType: "mouse",
+		target: null,
+		...state,
+	};
 }
 
 function primaryInputHovers(hovers: boolean) {
@@ -96,6 +105,18 @@ describe("trackHoverPointer", () => {
 			event: pointer({ buttons: 1, pointerType: "touch" }),
 		});
 		expect(root.hasAttribute(HOVER_POINTER_ROOT_ATTRIBUTE)).toBe(false);
+	});
+
+	it("keeps a toast's close button up while a finger presses it", () => {
+		primaryInputHovers(true);
+		const { deliver } = startTracking();
+		const close = document.createElement("button");
+		close.toggleAttribute("data-close-button", true);
+		deliver({
+			type: "pointerdown",
+			event: pointer({ buttons: 1, pointerType: "touch", target: close }),
+		});
+		expect(root.hasAttribute(HOVER_POINTER_ROOT_ATTRIBUTE)).toBe(true);
 	});
 
 	it("ignores synthetic pointer events", () => {

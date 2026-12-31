@@ -385,6 +385,7 @@ ci/sign-release.sh v<version>
 
 - the tag is signed with the pinned key, names the version it builds and is on the forge
 - the checksums in every provider's own build logs match the downloaded files
+- the checksums in the log of `build-apple`, which builds in a fresh VM on a second Mac, match the IPA and the macOS zip after re-signing it ad-hoc
 - the macOS zip is signed by the Apple team in [KEYS.md](./KEYS.md), notarized and stapled
 - the macOS zip and the IPA carry the time of the tag's commit
 
@@ -398,7 +399,7 @@ Attach all of them except `notes.md` to a draft release, end its notes with `not
 
 GitHub has no part in signing. It rebuilds the tag on its own, waits up to 5 hours for the published release and attests the files if they match. If you publish later, or GitHub had no free machine, re-run the failed jobs of its `Reproduce` run within 30 days of pushing the tag.
 
-No other machine checks the macOS and iOS files before you publish them. If GitHub finds a difference, copy the release notes and delete the release, but not its tag, so the app stops offering it. Remove it from the apt, Homebrew and AltStore repositories too. If the files turn out to be right, publish them again from `src-tauri/target/release/open-grind-v<version>`.
+Only the maintainer's own Macs check the macOS and iOS files before you publish them. If GitHub finds a difference, copy the release notes and delete the release, but not its tag, so the app stops offering it. Remove it from the apt, Homebrew and AltStore repositories too. If the files turn out to be right, publish them again from `src-tauri/target/release/open-grind-v<version>`.
 
 ## Verify minisign signature
 

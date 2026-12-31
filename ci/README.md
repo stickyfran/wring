@@ -4,20 +4,20 @@ Self-hosted Forgejo runners on rented ephemeral VMs.
 
 ## Workflows
 
-| Workflow               | Trigger                  | Description                                                                                                                                            |
-| ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `build.yml`            | manual                   | Builds the Android APKs, Linux AppImages and debs (x86_64, arm64) and Windows installers on several providers, verifies reproducibility                |
-| `check.yml`            | pull request             | Lint, format, types, unit, Rust and end-to-end tests, plus the version and backup-rules invariants                                                     |
-| `translations.yml`     | translation pull request | `check:i18n` and Prettier on the non-English locale files when a pull request changes them; `check.yml` skips a pull request that changes nothing else |
-| `fdroid.yml`           | manual                   | Rebuilds the per-ABI APKs the way F-Droid's buildserver does ([fdroid/](./fdroid))                                                                     |
-| `audit.yml`            | weekly, pull request     | `cargo deny` and `bun audit`                                                                                                                           |
-| `credits.yml`          | pull request, push       | Regenerates the third-party credits and fails when they drift                                                                                          |
-| `keys.yml`             | push                     | Checks the published keys against `KEYS.md` (`verify-keys.ts`)                                                                                         |
-| `warm.yml`             | push                     | Keeps the check workflow caches warm                                                                                                                   |
-| `publish-apt.yml`      | release                  | Publishes the `.deb` to the Forgejo apt registry                                                                                                       |
-| `publish-homebrew.yml` | release                  | Publishes the cask from [homebrew/](./homebrew) to the Homebrew tap                                                                                    |
-| `publish-altstore.yml` | release                  | Publishes the sideload IPA to the Forgejo AltStore Classic registry                                                                                    |
-| `play.yml`             | release, manual          | Builds the Google Play app bundle on several providers, verifies reproducibility; a manual run without a tag is a test build                           |
+| Workflow               | Trigger                  | Description                                                                                                                                                                                                 |
+| ---------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build.yml`            | manual                   | Builds the Android APKs, Linux AppImages and debs (x86_64, arm64) and Windows installers on several providers, verifies reproducibility; builds the macOS zip and the IPA on a Mac and logs their checksums |
+| `check.yml`            | pull request             | Lint, format, types, unit, Rust and end-to-end tests, plus the version and backup-rules invariants                                                                                                          |
+| `translations.yml`     | translation pull request | `check:i18n` and Prettier on the non-English locale files when a pull request changes them; `check.yml` skips a pull request that changes nothing else                                                      |
+| `fdroid.yml`           | manual                   | Rebuilds the per-ABI APKs the way F-Droid's buildserver does ([fdroid/](./fdroid))                                                                                                                          |
+| `audit.yml`            | weekly, pull request     | `cargo deny` and `bun audit`                                                                                                                                                                                |
+| `credits.yml`          | pull request, push       | Regenerates the third-party credits and fails when they drift                                                                                                                                               |
+| `keys.yml`             | push                     | Checks the published keys against `KEYS.md` (`verify-keys.ts`)                                                                                                                                              |
+| `warm.yml`             | push                     | Keeps the check workflow caches warm                                                                                                                                                                        |
+| `publish-apt.yml`      | release                  | Publishes the `.deb` to the Forgejo apt registry                                                                                                                                                            |
+| `publish-homebrew.yml` | release                  | Publishes the cask from [homebrew/](./homebrew) to the Homebrew tap                                                                                                                                         |
+| `publish-altstore.yml` | release                  | Publishes the sideload IPA to the Forgejo AltStore Classic registry                                                                                                                                         |
+| `play.yml`             | release, manual          | Builds the Google Play app bundle on several providers, verifies reproducibility; a manual run without a tag is a test build                                                                                |
 
 On the [GitHub mirror](https://github.com/open-grind/open-grind), `.github/workflows/reproduce.yml` rebuilds every release from its tag and attests the published files if they match.
 

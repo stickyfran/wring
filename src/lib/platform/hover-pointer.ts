@@ -1,5 +1,12 @@
 export const HOVER_POINTER_ROOT_ATTRIBUTE = "data-hover-pointer";
 
+function pressesToastClose({ target }: PointerEvent): boolean {
+	return (
+		target instanceof Element &&
+		target.closest("[data-close-button]") !== null
+	);
+}
+
 export function trackHoverPointer(): () => void {
 	const root = document.documentElement;
 	root.toggleAttribute(
@@ -20,7 +27,11 @@ export function trackHoverPointer(): () => void {
 	window.addEventListener(
 		"pointerdown",
 		(event) => {
-			if (event.isTrusted && event.pointerType === "touch") {
+			if (
+				event.isTrusted &&
+				event.pointerType === "touch" &&
+				!pressesToastClose(event)
+			) {
 				root.toggleAttribute(HOVER_POINTER_ROOT_ATTRIBUTE, false);
 			}
 		},

@@ -32,6 +32,7 @@ import { resetNowForTesting, setNowForTesting } from "#lib/util/clock.ts";
 import {
 	getCachedProfile,
 	getGrid,
+	loadCascade,
 	resolveLazyProfile,
 	setCachedProfile,
 } from "./grid";
@@ -382,6 +383,29 @@ describe("getGrid", () => {
 			expect(items).toEqual([]);
 		},
 	);
+
+	it("returns a page by distance, popular and boosted profiles included, while the cascade keeps Grindr's order", async () => {
+		const profile = (id: number, distanceMeters?: number) => ({
+			...v4Profile(id),
+			distanceMeters,
+		});
+		const page = [
+			{ type: "smart_boost_profile_v1", data: profile(1, 3700) },
+			{ type: "full_profile_v1", data: profile(2, 100) },
+			{
+				type: "partial_profile_v1",
+				data: { ...profile(3, 9000), isPopular: true },
+			},
+			{ type: "partial_profile_v1", data: profile(4) },
+			{ type: "partial_profile_v1", data: profile(5, 200) },
+		];
+
+		const { items } = await cascade(page);
+		const response = await loadCascade({ nearbyGeoHash: NEARBY });
+
+		expect(items.map(({ id }) => id)).toEqual([2, 4, 5, 1, 3]);
+		expect(response.items).toEqual(page);
+	});
 
 	it("drops items that carry no profile", async () => {
 		const { items } = await cascade([

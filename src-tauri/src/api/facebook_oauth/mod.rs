@@ -1,3 +1,5 @@
+#[cfg(target_os = "android")]
+mod browser;
 mod dialog;
 mod web;
 
@@ -45,6 +47,10 @@ pub async fn forget_sign_in_profile<R: Runtime>(app: &AppHandle<R>) {
 pub async fn fetch_facebook_access_token(
 	app: &AppHandle,
 ) -> Result<String, AppError> {
+	#[cfg(target_os = "android")]
+	if let Some(token) = browser::fetch_access_token(app).await? {
+		return Ok(token);
+	}
 	let bridge = app.state::<Arc<FacebookOauthBridge>>().inner().clone();
 	web::fetch_access_token(app, bridge).await
 }
