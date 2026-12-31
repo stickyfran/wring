@@ -204,6 +204,24 @@ describe("NavBar", () => {
 			).toBe("-1");
 		});
 	});
+
+	it("allows switching from Unread (/chat?tab=unread) back to Inbox (/chat)", () => {
+		page.url = new URL("https://app.test/chat?tab=unread");
+		page.route.id = "/(protected)/chat";
+		onTestFinished(() => {
+			page.url = new URL("https://app.test/settings");
+			page.route.id = "/(protected)/(navbar)/settings/(me)";
+		});
+		render(NavBar, { props: { ourProfileId: OUR_ID } });
+		const inbox = screen.getByRole("link", { name: "Inbox" });
+		const clickEvent = new MouseEvent("click", {
+			bubbles: true,
+			cancelable: true,
+			button: 0,
+		});
+		inbox.dispatchEvent(clickEvent);
+		expect(clickEvent.defaultPrevented).toBe(false);
+	});
 });
 
 describe("navbar avatar", () => {

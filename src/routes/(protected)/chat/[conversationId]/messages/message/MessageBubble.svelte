@@ -40,7 +40,7 @@
 			"pointer-coarse:select-none": !clone,
 			"rounded-es-none": lastInStack && !isOut,
 			"rounded-ee-none": lastInStack && isOut,
-			"text-black": sent,
+			"text-neutral-200": sent,
 			"bg-message-bubble-in": sent && !isOut,
 			"bg-message-bubble-out": sent && isOut,
 			"bg-muted text-muted-foreground italic": !sent,

@@ -279,7 +279,7 @@
 			type="button"
 			data-slot="voice-message-play"
 			class={[
-				"grid size-10 shrink-0 place-items-center rounded-full bg-black select-none aria-disabled:opacity-50",
+				"grid size-10 shrink-0 place-items-center rounded-full bg-neutral-200 select-none aria-disabled:opacity-50",
 				{
 					"text-message-bubble-in": !isOut,
 					"text-message-bubble-out": isOut,
@@ -327,8 +327,8 @@
 						class={[
 							"w-0.75 shrink-0 rounded-full",
 							{
-								"bg-black/30": waiting || index >= played,
-								"bg-black": !waiting && index < played,
+								"bg-neutral-200/35": waiting || index >= played,
+								"bg-neutral-200": !waiting && index < played,
 							},
 						]}
 						style:height="{heights?.[index] ?? QUIETEST_BAR_PX}px"
@@ -336,7 +336,7 @@
 				{/each}
 			</div>
 			<span
-				class="text-xs leading-none text-black/60 tabular-nums select-none"
+				class="text-xs leading-none text-neutral-300/80 tabular-nums select-none"
 			>
 				{timeText}
 			</span>

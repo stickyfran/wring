@@ -181,6 +181,10 @@
 			if (!isPlainClick(event)) return;
 
 			const current = page.url.pathname;
+			const currentTabParam = page.url.searchParams.get("tab");
+			if (landsOn === "/chat" && currentTabParam !== null) {
+				return;
+			}
 			if (current === landsOn) {
 				event.preventDefault();
 				return;

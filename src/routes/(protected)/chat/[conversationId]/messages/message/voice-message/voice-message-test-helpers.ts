@@ -33,7 +33,7 @@ export const LOADED: LoadedVoice = {
 export const VOICE = '[data-slot="voice-message"]';
 export const PLAY = { name: "Play voice message" };
 export const PAUSE = { name: "Pause voice message" };
-export const DIM = "bg-black/30";
+export const DIM = "bg-neutral-200/35";
 export const capture = vi.fn();
 
 const VOICE_BODY = {
@@ -274,7 +274,8 @@ export function position(): number {
 export function solidBars(bars: HTMLElement[]): boolean[] {
 	return bars.map(
 		(bar) =>
-			bar.classList.contains("bg-black") && !bar.classList.contains(DIM),
+			bar.classList.contains("bg-neutral-200") &&
+			!bar.classList.contains(DIM),
 	);
 }
 
